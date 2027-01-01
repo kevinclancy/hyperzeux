@@ -77,7 +77,7 @@ let draw_menu (mode : t) (session : Session.t) (input : Input.t) (panel : Gui.pa
     let description = TextField.edit input region.description ~multiline:true in
     if not (String.equal description region.description) then
       Blueprint.add_region session.blueprint name { region with description };
-    TextField.draw (Gui.row panel 100.) description
+    TextField.draw (Gui.row panel 180.) description ~multiline:true
   ) (Option.bind mode.selected_region (fun name -> Option.map (fun region -> (name, region)) (find session name)))
 
 let draw_panel (mode : t) (session : Session.t) (input : Input.t) : Raylib.Rectangle.t =

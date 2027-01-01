@@ -30,7 +30,7 @@ let draw_panel (mode : t) (session : Session.t) (input : Input.t) : Raylib.Recta
       let description = TextField.edit input waypoint.description ~multiline:true in
       if not (String.equal description waypoint.description) then
         Blueprint.add_waypoint session.blueprint { waypoint with description };
-      TextField.draw (Gui.row panel 200.) description;
+      TextField.draw (Gui.row panel 200.) description ~multiline:true;
       if Gui.buttons panel [ ("Delete", ()) ] = Some () then
         Blueprint.remove_waypoint session.blueprint waypoint.name
     end

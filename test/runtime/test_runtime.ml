@@ -63,6 +63,41 @@ let text_mode : unit Alcotest.test_case list =
     )
   ]
 
+let text_field : unit Alcotest.test_case list =
+  let wrap (width : int) : string -> string list =
+    TextField.wrap ~fits:(fun line -> String.length line <= width)
+  in
+  let check (name : string) (expected : string list) (actual : string list) : unit =
+    Alcotest.(check (list string)) name expected actual
+  in
+  [
+    example "long lines are wrapped between words" (fun () ->
+      check "empty" [ "" ] (wrap 10 "");
+      check "short" [ "a quiet" ] (wrap 10 "a quiet");
+      check "exact" [ "the player" ] (wrap 10 "the player");
+      check "long" [ "the player" ; "sleeps" ; "here" ] (wrap 10 "the player sleeps here");
+      check "a space at the end of a full line" [ "the player" ; "" ] (wrap 10 "the player ")
+    ) ;
+
+    example "words that are too long are split" (fun () ->
+      check "one word" [ "abcd" ; "efgh" ; "ij" ] (wrap 4 "abcdefghij");
+      check "after a short word" [ "a" ; "bcde" ; "fg" ] (wrap 4 "a bcdefg");
+      check "nothing fits" [ "a" ; "b" ] (wrap 0 "ab")
+    ) ;
+
+    example "wrapping loses nothing except for spaces" (fun () ->
+      let rng = Random.State.make [| 1 |] in
+      let without_spaces (text : string) : string = String.concat "" (String.split_on_char ' ' text) in
+      for _ = 1 to 1000 do
+        let text = String.init (Random.State.int rng 60) (fun _ -> if Random.State.int rng 4 = 0 then ' ' else 'x') in
+        let width = 1 + Random.State.int rng 12 in
+        let lines = wrap width text in
+        check_true "every line fits" (List.for_all (fun line -> String.length line <= width) lines);
+        Alcotest.(check string) "same letters" (without_spaces text) (without_spaces (String.concat "" lines))
+      done
+    )
+  ]
+
 let object_mode : unit Alcotest.test_case list = [
   example "painting and filling" (fun () ->
     let session = create_session () in
@@ -156,6 +191,7 @@ let other_modes : unit Alcotest.test_case list = [
 let () =
   Alcotest.run "hyperzeux.runtime" [
     ("TextMode", text_mode) ;
+    ("TextField", text_field) ;
     ("ObjectMode", object_mode) ;
     ("other modes", other_modes)
   ]

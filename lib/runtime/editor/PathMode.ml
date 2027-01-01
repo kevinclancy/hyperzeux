@@ -54,7 +54,7 @@ let draw_panel (mode : t) (session : Session.t) (input : Input.t) : Raylib.Recta
       let description = TextField.edit input path.description ~multiline:true in
       if not (String.equal description path.description) then
         Blueprint.add_path session.blueprint name { path with description };
-      TextField.draw (Gui.row panel 100.) description
+      TextField.draw (Gui.row panel 180.) description ~multiline:true
     ) (selected mode session)
   )
 

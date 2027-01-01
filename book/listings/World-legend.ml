@@ -13,7 +13,7 @@ let legend : (char * Sketch.symbol list) list =
     ('*', [ Sketch.tile "berries" ]) ;
     ('#', [ Sketch.tile "palisade" ]) ;
     ('^', [ Sketch.tile "thatch" ]) ;
-    ('H', [ Sketch.tile "palisade" ]) ;
+    ('H', [ Sketch.tile "house_wall" ]) ;
     ('=', [ Sketch.tile "window" ]) ;
     ('D', [ Sketch.tile "door" ]) ;
     (':', [ Sketch.tile "path" ]) ;

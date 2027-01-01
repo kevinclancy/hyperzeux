@@ -13,8 +13,8 @@ let open_ground (name : string) : StaticObject.t =
 
 let static_objects : StaticObject.t list =
   List.map solid [
-    "tree" ; "water" ; "rock" ; "berries" ; "palisade" ; "thatch" ; "window" ; "door" ;
-    "gate" ; "shrine" ; "lantern_out" ; "lantern" ; "lamp_out" ; "lamp_lit"
+    "tree" ; "water" ; "rock" ; "berries" ; "palisade" ; "thatch" ; "house_wall" ; "window" ;
+    "door" ; "gate" ; "shrine" ; "lantern_out" ; "lantern" ; "lamp_out" ; "lamp_lit"
   ]
   @ List.map open_ground [ "path" ; "plate" ]
 

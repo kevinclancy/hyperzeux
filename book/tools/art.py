@@ -27,8 +27,9 @@ LANTERN = {
     "lamp_lit": "..ssss.. .ssssss. .syYYys. .sYYYYs. .syyyys. .ssssss. ...SS... ...SS... ...SS... ...SS... ...SS... ...SS... ..ssss.. .ssssss.",
     "plate": "........ .ssssss. s......s s.SSSS.s s.S..S.s s.S..S.s s.S..S.s s.S..S.s s.S..S.s s.S..S.s s.SSSS.s s......s .ssssss. ........",
     "thatch": "oyoyooyo ooyoyoyy yoooyooo oyyooyoo ooooyooy oyoyooyo wowowwow oyoyooyo ooyoyoyy yoooyooo oyyooyoo ooooyooy oyoyooyo wowowwow",
-    "door": "wwwwwwww wWWWWWWw wWWWWWWw wWWWWWWw wWWWWWWw wWWWWWWw wWWWWywW wWWWWywW wWWWWWWw wWWWWWWw wWWWWWWw wWWWWWWw wWWWWWWw wwwwwwww",
-    "window": "WWWWWWWW WwwwwwwW WwyyyywW WwyYYywW WwyYYywW WwwwwwwW WwyyyywW WwyyyywW WwwwwwwW WWWWWWWW WwWWwWWw WWWWWWWW WWwWWWwW WWWWWWWW",
+    "house_wall": "wwwwwwww WWWWWWWW WWWWWWWW WWWWWWWW wwwwwwww WWWWWWWW WWWWWWWW WWWWWWWW wwwwwwww WWWWWWWW WWWWWWWW WWWWWWWW wwwwwwww SSSSSSSS",
+    "door": "wwwwwwww wWWWWWWw wWWWWWWw wWWWWWWw wWWWWWWw wWWWWWWw wWWWWyWw wWWWWyWw wWWWWWWw wWWWWWWw wWWWWWWw wWWWWWWw wwwwwwww SSSSSSSS",
+    "window": "wwwwwwww WWWWWWWW WwwwwwwW WwyyyywW wwyYYyww WwyYYywW WwwwwwwW WwyyyywW wwyyyyww WwwwwwwW WWWWWWWW WWWWWWWW wwwwwwww SSSSSSSS",
     "shrine": "........ ........ ........ ........ ........ ........ ssssssss sSSSSSSs .ssssss. ..sSSs.. ..sSSs.. ..ssss.. .sSSSSs. ssssssss",
     "path": "........ ..w..... ........ .....w.. ........ .w...... ........ ....w... ........ ......w. ..w..... ........ .....w.. ........",
 }

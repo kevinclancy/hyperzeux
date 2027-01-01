@@ -14,7 +14,8 @@ type layer = {
 
 type t = {
   assets : Assets.t ;
-  texture_name : string -> string ;
+  catalog : Catalog.t ;
+  texture_name : StaticObject.t -> string ;
   layers : (string, layer) Hashtbl.t ;
 
   mutable clock : int ;
@@ -31,8 +32,8 @@ let max_pictures = 400
 (** The number of pictures that a layer can have before we start to forget those that are off the screen.
     This many pictures take up about 180 megabytes. *)
 
-let create (assets : Assets.t) ~(texture_name : string -> string) : t =
-  { assets ; texture_name ; layers = Hashtbl.create 4 ; clock = 0 }
+let create (assets : Assets.t) (catalog : Catalog.t) ~(texture_name : StaticObject.t -> string) : t =
+  { assets ; catalog ; texture_name ; layers = Hashtbl.create 4 ; clock = 0 }
 
 let unload_layer (layer : layer) : unit =
   Hashtbl.iter (fun _ picture -> Raylib.unload_render_texture picture.target) layer.pictures;
@@ -50,7 +51,14 @@ let draw_cell (scenery : t) (tiles : TileGrid.t) ({ x ; y } as cell : Cell.t) : 
   let destination =
     Raylib.Rectangle.create (Float.of_int left) (Float.of_int top) Config.char_width_f Config.char_height_f
   in
-  Assets.draw scenery.assets (scenery.texture_name tile.object_name) destination tile.color
+  let texture_name, see_through =
+    match Catalog.StaticObjects.find_opt scenery.catalog.static_objects tile.object_name with
+    | Some static_object -> (scenery.texture_name static_object, static_object.see_through)
+    | None -> (tile.object_name, false)
+  in
+  (* Many images have a transparent background, but the layers behind this one shouldn't show through it *)
+  if not see_through then Raylib.draw_rectangle_rec destination Raylib.Color.black;
+  Assets.draw scenery.assets texture_name destination tile.color
 
 let paint (scenery : t) (tiles : TileGrid.t) ((column, row) : int * int) : picture =
   (** Create a picture of the given block *)
@@ -76,7 +84,7 @@ let retouch (scenery : t) (layer : layer) (cells : Cell.t list) : unit =
   List.iter (fun block ->
     Raylib.begin_texture_mode (Hashtbl.find layer.pictures block).target;
     List.iter (fun (cell : Cell.t) ->
-      (* Erase the old tile first: the new one may be partly transparent *)
+      (* Erase the old tile first: the new one may be see-through *)
       Raylib.begin_scissor_mode
         (cell.x mod block_size * Config.char_width) (cell.y mod block_size * Config.char_height)
         Config.char_width Config.char_height;

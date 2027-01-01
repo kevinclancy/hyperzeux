@@ -5,12 +5,7 @@ type t = {
 }
 
 let create (assets : Assets.t) (catalog : Catalog.t) (board : Board.t) : t =
-  let texture_name (object_name : string) : string =
-    match Catalog.StaticObjects.find_opt catalog.static_objects object_name with
-    | Some static_object -> static_object.texture_name
-    | None -> object_name
-  in
-  { assets ; board ; scenery = Scenery.create assets ~texture_name }
+  { assets ; board ; scenery = Scenery.create assets catalog ~texture_name:(fun o -> o.texture_name) }
 
 let cell_bounds (view : View.t) (cell : Cell.t) : Raylib.Rectangle.t =
   (** The part of the screen where [cell] is displayed *)

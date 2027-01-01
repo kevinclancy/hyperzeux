@@ -44,14 +44,9 @@ let create (assets : Assets.t) (catalog : Catalog.t) : t =
     (Eight, Mode ((module WaypointMode), WaypointMode.create session)) ;
     (Nine, Mode ((module PathMode), PathMode.create session)) ;
   ] in
-  let texture_name (object_name : string) : string =
-    match Catalog.StaticObjects.find_opt catalog.static_objects object_name with
-    | Some static_object -> static_object.editor_texture_name
-    | None -> object_name
-  in
   {
     session ;
-    scenery = Scenery.create assets ~texture_name ;
+    scenery = Scenery.create assets catalog ~texture_name:(fun o -> o.editor_texture_name) ;
     object_mode ;
     agent_mode ;
     modes ;

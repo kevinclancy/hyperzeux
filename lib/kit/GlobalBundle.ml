@@ -21,7 +21,7 @@ let static_objects : StaticObject.t list =
     StaticObject.create "plant_2" (image "scene/plant_2.png") ~traversable:true ;
 
     (* Lets the layer behind it show through. Visible only in the editor. *)
-    StaticObject.create "transparent" (image "scene/transparent.png") ~traversable:false
+    StaticObject.create "transparent" (image "scene/transparent.png") ~traversable:false ~see_through:true
       ~editor_texture_name:(image "scene/transparent_viz.png")
   ]
   @ List.map double_line_piece LineStyle.suffixes

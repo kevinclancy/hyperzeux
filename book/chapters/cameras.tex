@@ -75,6 +75,9 @@ that layer, so that \code{board.draw_text} has somewhere to write, and a camera 
 Layers are drawn back to front, and static objects cover whatever is behind them. To let something show through, fill part of a layer with the object named \code{transparent}. The speech layer does this everywhere outside of its box. The object
 is visible in the editor, so that you can tell where it is, but not during the game.
 
+This is true even of images with a transparent background, such as the trees on the minimap. The background is filled with black, so the world doesn't shine through the map. If you'd like the transparent parts of one of your
+own images to show what's behind them, pass \code{~see_through:true} to \code{StaticObject.create}.
+
 \section{Ambient agents that draw}
 
 A camera can only display layers. If you need to draw something that isn't made out of cells, such as rain, or a circle of light around the player, use an ambient agent. Its \code{view} is called once per frame, and may

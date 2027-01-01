@@ -399,7 +399,7 @@ let () =
     (* The editor displays the name of the file being edited, so it should be a short one *)
     Sys.chdir (Filename.get_temp_dir_name ());
     Raylib.set_trace_log_level Raylib.TraceLogLevel.Warning;
-    Raylib.set_config_flags [ Raylib.ConfigFlags.Window_hidden ];
+    Runtime.WindowFlags.request_hidden ();
     Raylib.init_window 1280 800 "Screenshots";
     photograph_hello ();
     photograph_editor ();

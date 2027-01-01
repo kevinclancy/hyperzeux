@@ -5,6 +5,17 @@
 (library
  (name hyperzeux_runtime)
  (public_name hyperzeux.runtime)
- (libraries hyperzeux.core hyperzeux.kit hyperzeux.assets raylib raygui)
+ (libraries
+  hyperzeux.core
+  hyperzeux.kit
+  hyperzeux.assets
+  raylib
+  raygui
+  ; Window flags have a different type in raylib 2, which is the first version to contain raylib.core
+  (select
+   WindowFlags.ml
+   from
+   (raylib.core -> WindowFlags.raylib2.ml)
+   (-> WindowFlags.raylib1.ml)))
  (flags
   (:standard -w -50 -open Hyperzeux_core -open Hyperzeux_kit)))

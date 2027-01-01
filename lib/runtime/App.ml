@@ -32,7 +32,7 @@ let play_frame (game : game) (input : Input.t) (seconds : float) : unit =
 let with_window (title : string) ((width, height) : int * int) (f : unit -> unit) : unit =
   (** Calls [f] while a window is open *)
   Raylib.set_trace_log_level Raylib.TraceLogLevel.Warning;
-  Raylib.set_config_flags Raylib.ConfigFlags.[ Window_resizable ; Vsync_hint ];
+  WindowFlags.request_resizable ();
   Raylib.init_window width height title;
   (* Leave some room for the title bar and anything else on the edges of the monitor *)
   let monitor = Raylib.get_current_monitor () in

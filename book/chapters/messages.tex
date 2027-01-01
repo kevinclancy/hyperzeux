@@ -50,8 +50,11 @@ not saved for later.
   If a message arrives and the number of listeners is different, the game stops and tells you.
 \end{pitfall}
 
-Channels are usually defined at the top level of the module that handles them, so that other modules can write \code{Levers.switched}. This is safe because a channel doesn't contain anything. Messages
-in transit belong to the board, so they vanish when the game ends.
+The lever and the lamps have to use the very same channel, which is why \code{switched} is defined at the top level of \file{Levers.ml}, rather than inside of either one. An agent in another file can use it too, by calling it
+\code{Levers.switched}. What it can't do is call \code{Channel.create "switched"} again. That creates a second channel, and messages sent on one are never received on the other, even though they have the same name.
+
+\autoref{ch:ticks} warned against keeping a \code{ref} at the top level, since it would keep its value from one play to the next. Channels don't have that problem. A channel doesn't store the messages that are sent on it. The
+board does, and each time you play, you get a new board.
 
 \section{Asking a question}
 

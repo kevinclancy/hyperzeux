@@ -1,0 +1,5 @@
+; The lessons from the book, each of which is a small board along with the agents that live on it
+
+(library
+ (name lessons)
+ (libraries hyperzeux sketch lantern))

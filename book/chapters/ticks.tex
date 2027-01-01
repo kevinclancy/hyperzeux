@@ -1,0 +1,157 @@
+\renewcommand{\chaptersprite}{boulder}
+\chapter{One Tick at a Time}\label{ch:ticks}
+
+Two people reach for the last cookie at the same moment. Who gets it? Many games answer this kind of question by accident. Characters are updated one after another, so whoever
+happens to be first in the list wins, every single time, for no reason that the designer ever chose.
+
+Hyperzeux answers it on purpose. Its rules come from Kevin Clancy's series of articles, \href{https://kevinclancy.github.io/modelling-computer-games/}{\emph{Modelling Computer Games}}, and they all follow from one idea:
+
+\begin{rulebox}{Rule: everybody acts at once}
+  All actions that take place on a tick happen at the same instant.
+\end{rulebox}
+
+This chapter is short, and explains nearly everything about the engine that might otherwise surprise you.
+
+\section{Receive, decide, act}
+
+Every tick has three steps (\autoref{fig:tick}).
+
+\begin{description}[leftmargin=1.5em, style=unboxed, font=\sffamily\bfseries\color{dusk}]
+  \item[Receive.] Each agent learns about what has reached it since the last tick: first bumps, then messages, and then key presses. Any of these can cause it to change states.
+  \item[Decide.] Each agent that's ready to act resumes its script, which runs until it requests its next action.
+  \item[Act.] The board performs all of the requested actions simultaneously.
+\end{description}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=7mm]
+    \node[box, minimum width=27mm, minimum height=13mm] (receive) {\textbf{Receive}\\[1pt]\footnotesize bumps, messages, keys};
+    \node[green, right=of receive, minimum width=27mm, minimum height=13mm] (decide) {\textbf{Decide}\\[1pt]\footnotesize scripts run};
+    \node[warm, right=of decide, minimum width=27mm, minimum height=13mm] (act) {\textbf{Act}\\[1pt]\footnotesize everyone moves};
+    \node[draw=slate, dashed, rounded corners=3pt, right=of act, minimum height=13mm, align=center] (draw) {draw the\\screen};
+    \draw[flow] (receive) -- (decide);
+    \draw[flow] (decide) -- (act);
+    \draw[flow] (act) -- (draw);
+    \draw[flow] (draw.south) -- ++(0, -0.55) -| node[note, pos=0.25, below] {sixty times per second} (receive.south);
+    \draw[decorate, decoration={brace, amplitude=5pt, raise=4pt}, slate] (receive.north west) -- node[note, above=10pt] {nobody has moved yet} (decide.north east);
+  \end{tikzpicture}
+  \caption{The anatomy of a tick.}
+  \label{fig:tick}
+\end{figure}
+
+While agents are deciding, they all see the same board: the one from the beginning of the tick. If you look up where somebody is, you find out where they were when the tick started. Of course, the computer does have to process
+agents in \emph{some} order, but no agent can tell what that order is.
+
+\section{Who gets to move?}
+
+Every move is judged against the board as it was before anybody moved. There are four cases, shown in \autoref{fig:moves}.
+
+\begin{figure}[t]
+  \centering
+  \newcommand{\movecase}[5]{% y, before, after, title, explanation
+    \begin{scope}[yshift=#1cm]
+      \begin{scope}#2\end{scope}
+      \draw[flow] (2.95, -0.5) -- (3.55, -0.5);
+      \begin{scope}[xshift=4.0cm]#3\end{scope}
+      \node[anchor=west, align=left, text width=6.9cm] at (6.85, -0.5) {{\sffamily\bfseries\small #4}\\[1pt]\footnotesize #5};
+    \end{scope}}
+  \begin{tikzpicture}
+    \node[font=\footnotesize, text=slate] at (1.24, 0.3) {before};
+    \node[font=\footnotesize, text=slate] at (5.24, 0.3) {after};
+    \movecase{0}{\ground{4}{1}\solid{2}{0}\occupy{1}{0}{robot}\intend{1}{0}{1}{0}}
+      {\ground{4}{1}\solid{2}{0}\occupy{1}{0}{robot}}
+      {Solid, or off of the board}{The move fails.}
+    \movecase{-1.55}{\ground{4}{1}\occupy{1}{0}{robot}\intend{1}{0}{1}{0}}
+      {\ground{4}{1}\occupy{2}{0}{robot}}
+      {Free, and wanted by one agent}{The move succeeds.}
+    \movecase{-3.2}{\ground{4}{1}\occupy{1}{0}{robot}\occupy{2}{0}{villager}\intend{1}{0}{1}{0}\intend{2}{0}{1}{0}}
+      {\ground{4}{1}\occupy{1}{0}{robot}\occupy{3}{0}{villager}}
+      {Occupied}{The move fails, and the occupant is bumped. This is true even if the occupant is leaving on the same tick.}
+    \movecase{-4.95}{\ground{4}{1}\occupy{0}{0}{robot}\occupy{2}{0}{villager}\intend{0}{0}{1}{0}\intend{2}{0}{-1}{0}}
+      {\ground{4}{1}\occupy{1}{0}{robot}\occupy{2}{0}{villager}}
+      {Free, and wanted by several agents}{One of them succeeds, chosen at random with equal odds. The others fail, and bump the winner.}
+  \end{tikzpicture}
+  \caption{What happens when an agent tries to move. Arrows show what each agent is attempting.}
+  \label{fig:moves}
+\end{figure}
+
+Two useful facts follow. Two agents are never in the same cell, and they can never trade places, since each of them is moving into a cell that was occupied at the beginning of the tick.
+
+\subsection{The conga line}
+
+The third case is the one that catches people off guard, so let's see it in action. Five robots are standing in a row, and each of them walks east as soon as it can:
+
+\listing[lessons/Conga.ml]{Conga}{marcher}
+
+You might expect them to march in formation. \autoref{fig:conga} shows what happens instead. On the first step, only the robot in front can move, because everybody else is trying to enter a cell that's occupied. That
+opens up one gap, which lets the next robot move on the step after that, and so on. The line stretches until there's a cell between each pair of robots, and then they all move together.
+
+\begin{figure}[t]
+  \centering
+  \begin{tabular}{@{}r@{\hspace{8pt}}l@{}}
+    \footnotesize\color{slate}start & \raisebox{-0.35\height}{\screenshot[width=0.72\linewidth]{conga-0}} \\[3pt]
+    \footnotesize\color{slate}step 1 & \raisebox{-0.35\height}{\screenshot[width=0.72\linewidth]{conga-1}} \\[3pt]
+    \footnotesize\color{slate}step 2 & \raisebox{-0.35\height}{\screenshot[width=0.72\linewidth]{conga-2}} \\[3pt]
+    \footnotesize\color{slate}step 3 & \raisebox{-0.35\height}{\screenshot[width=0.72\linewidth]{conga-3}} \\[3pt]
+    \footnotesize\color{slate}step 4 & \raisebox{-0.35\height}{\screenshot[width=0.72\linewidth]{conga-4}} \\[3pt]
+    \footnotesize\color{slate}step 5 & \raisebox{-0.35\height}{\screenshot[width=0.72\linewidth]{conga-5}} \\
+  \end{tabular}
+  \caption{Nobody steps into a cell that was occupied when the tick began, so the line has to spread out before everyone can move.}
+  \label{fig:conga}
+\end{figure}
+
+People in a real queue behave the same way, and for the same reason: you can't step forward until you've seen that the person in front of you has moved.
+
+\section{When does news arrive?}
+
+The same principle applies to information. Suppose that on tick~7 a guard shouts, and a villager is listening. If the villager could hear it on tick~7, the outcome would depend on whether the villager happened to be processed
+after the guard. So instead:
+
+\begin{rulebox}{Rule: news takes one tick}
+  Whatever one agent does on a tick can be noticed by others on the next tick, and never sooner. This is true of messages, replies, bumps, and changes of color.
+\end{rulebox}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[x=2.7cm, y=1cm]
+    \foreach \t/\label in {0/tick 7, 1/tick 8, 2/tick 9} {
+      \fill[mist!60] (\t+0.03, -0.45) rectangle (\t+0.97, 2.0);
+      \node[font=\footnotesize, text=slate] at (\t+0.5, -0.72) {\label};
+    }
+    \node[anchor=east] at (-0.05, 1.5) {guard};
+    \node[anchor=east] at (-0.05, 0.2) {villager};
+    \node[warm, font=\footnotesize] (shout) at (0.5, 1.5) {shouts};
+    \node[green, font=\footnotesize] (hear) at (1.5, 0.2) {hears, and\\turns red};
+    \node[warm, font=\footnotesize] (see) at (2.5, 1.5) {sees that the\\villager is red};
+    \draw[flow] (shout) -- (hear);
+    \draw[flow] (hear) -- (see);
+  \end{tikzpicture}
+  \caption{One tick is a sixtieth of a second, so nobody will notice the delay, but it ensures that the order that agents are processed in never matters.}
+  \label{fig:news}
+\end{figure}
+
+Three more details complete the picture.
+
+\begin{itemize}
+  \item Messages from the same sender arrive in the order that they were sent.
+  \item Messages sent by \emph{different} agents on the same tick arrive in a random order. They were sent at the same instant, so there's no right answer, and a game that accidentally depends on the
+    order will show it sooner rather than later.
+  \item A script finds out whether its step succeeded when it's ready to act again. That's the value returned by \code{try_walk}.
+\end{itemize}
+
+\begin{aside}{Why not just use a mutable variable?}
+  Agents could also communicate by means of a \code{ref} at the top level of a module. Don't. An agent that's processed later would notice the change on the same tick, and one that's processed
+  earlier would notice it on the next, so you'd be back to depending on an order that you can't see. The variable would also keep its value when you stop playing and start again.
+  Channels and replies, which are the subject of the next chapter, have neither problem.
+\end{aside}
+
+\section{Drawing}
+
+Drawing happens between ticks, and has no effect on them. If the computer is too slow to draw sixty frames per second, the game keeps running at the same speed with fewer frames.
+
+\begin{exercises}
+  \item A robot is one cell to the left of a wall, and another robot is one cell to the left of the first. Both walk east. What happens?
+  \item Two robots are facing each other with a single empty cell between them, and both of them call \code{Walking.walk} toward each other. Describe everything that can happen, including bumps. Then run the \file{conga} lesson and
+    watch the pair in the middle.
+  \item Two agents are next to each other, and each of them wants to be where the other one is. Write a script that they can both use to trade places. They'll need room to get around each other.
+\end{exercises}

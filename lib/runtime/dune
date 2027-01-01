@@ -1,0 +1,10 @@
+; Displays games and the level editor on the screen using raylib. This is the only library that depends on raylib.
+
+(include_subdirs unqualified)
+
+(library
+ (name hyperzeux_runtime)
+ (public_name hyperzeux.runtime)
+ (libraries hyperzeux.core hyperzeux.kit hyperzeux.assets raylib raygui)
+ (flags
+  (:standard -w -50 -open Hyperzeux_core -open Hyperzeux_kit)))

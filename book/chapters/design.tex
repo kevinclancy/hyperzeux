@@ -1,0 +1,115 @@
+\renewcommand{\chaptersprite}{lantern}
+\chapter{Designing a Game}\label{ch:design}
+
+The village of Hollow Hill has always been lit by a lantern in which three fireflies lived. Tonight, the lantern is dark, and the fireflies are gone. Somebody ought to find them.
+
+That's the game that we'll build over the next four chapters. It takes a few minutes to play, and it uses nearly everything from the first three parts of the book. Before reading on, play it:
+
+\begin{shell}
+dune exec examples/lantern/main.exe
+\end{shell}
+
+\begin{figure}[t]
+  \screenshot{lantern-elder}
+  \caption{The village elder explains what to do.}
+  \label{fig:lantern-elder}
+\end{figure}
+
+\section{The rules}
+
+It helps to write down how a game works before writing any code, in language that a player would understand:
+
+\begin{itemize}
+  \item Fireflies drift around near their homes. Walk into one, and it follows you.
+  \item When you reach the shrine in the village, any fireflies that are following you settle down on it. When all three have done so, the lantern lights up and the game is over.
+  \item A goblin lives in the northern woods. If he catches you, every firefly that's following you flees back to its home. You can escape from him by leaving the woods.
+  \item One of the fireflies lives in a walled grove. Its gate is open for as long as there's something on a pressure plate, and there's a boulder nearby.
+  \item The boulder could get stuck in a corner, so there's a lever that sends it back to where it started.
+\end{itemize}
+
+The last rule wasn't in the first draft. It came from asking how each part of the game could go wrong. A game that can't be won anymore, without saying so, is worse than one that's over.
+
+Notice also what happens when the goblin catches you. You don't lose what you've already brought to the shrine, and nobody dies. You lose a minute of work, and you learn to be more careful.
+
+\section{The map}
+
+\begin{figure}[t]
+  \centering
+  \screenshot[width=0.64\linewidth]{lantern-map}
+  \caption{Hollow Hill and its surroundings: the village on the left, the meadow in the middle, the goblin's woods at the top right, and the grove at the bottom.}
+  \label{fig:lantern-map}
+\end{figure}
+
+\autoref{fig:lantern-map} shows the whole world. Its layout does some of the teaching. The player begins at the bottom of the village, and passes the elder on the way out. The easiest firefly is the first one that
+you come across. The path leads past the entrance of the woods, where the goblin teaches his own lesson, and ends near the boulder, by which time you've seen the gate that it opens.
+
+The map is drawn using characters, as in \autoref{ch:worlds}. Here it is in full, along with its legend:
+
+\wholelisting[lantern/World.ml]{World}{picture}
+
+\listing[lantern/World.ml]{World}{legend}
+
+Most of the legend is scenery, which is defined in a module called \code{Scenery}. That module also has a function for changing scenery during the game, which several others will use:
+
+\listing[lantern/Scenery.ml]{Scenery}{image+solid+open_ground+static_objects+replace}
+
+\section{The cast}
+
+Next, list everybody who has to \emph{do} something, and decide what kind of agent each of them is.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+  \toprule
+  & \textbf{Kind} & \textbf{Job} \\
+  \midrule
+  Ember, Flicker, Glimmer & agents & Fly around, follow the player, flee, and settle down \\
+  Goblin & agent & Patrols his woods and chases trespassers \\
+  Elder & agent & Gives advice \\
+  The player & agent & Walks, except while somebody is speaking \\
+  Boulder, lever & agents & One can be pushed, and the other recalls it \\
+  \code{goblin woods} & region & Tells the goblin about trespassers \\
+  \code{grove plate} & region & Opens and closes the gate \\
+  \code{shrine} & region & Invites the fireflies to settle down \\
+  \code{Quest} & ambient agent & Keeps count, and stages the ending \\
+  \code{Hud} & camera & Displays the count \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Who tells whom}
+
+Finally, and most importantly, decide how they'll communicate. \autoref{fig:lantern-messages} shows every channel that we'll define.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \node[green] (shrine) at (0, 0) {shrine\\[-1pt]\footnotesize region};
+    \node[warm] (firefly) at (4.6, 0) {fireflies};
+    \node[box] (quest) at (9.2, 0) {Quest\\[-1pt]\footnotesize ambient};
+    \node[green] (border) at (0, -1.75) {woods\\[-1pt]\footnotesize region};
+    \node[warm] (goblin) at (4.6, -1.75) {goblin};
+    \node[warm] (elder) at (9.2, -1.75) {elder};
+    \node[warm] (lever) at (0, -3.4) {lever};
+    \node[warm] (boulder) at (4.6, -3.4) {boulder};
+    \node[green] (plate) at (9.2, -3.4) {plate\\[-1pt]\footnotesize region};
+    \draw[flow] (shrine) -- node[event, above] {\code{gather}} (firefly);
+    \draw[flow] (firefly) -- node[event, above] {\code{perched}} (quest);
+    \draw[flow] (border) -- node[event, above] {\code{trespassing}} (goblin);
+    \draw[flow] (goblin) -- node[event, right] {\code{scatter}} (firefly);
+    \draw[flow] ([xshift=-3mm]elder.north) -- node[event, left] {\code{ask_progress}} ([xshift=-3mm]quest.south);
+    \draw[flow] ([xshift=3mm]quest.south) -- node[event, right] {acquires} ([xshift=3mm]elder.north);
+    \draw[flow] (lever) -- node[event, above] {\code{recall}} (boulder);
+    \draw[flow, dashed] (boulder) -- node[event, above] {rolls onto} (plate);
+  \end{tikzpicture}
+  \caption{The game's channels.}
+  \label{fig:lantern-messages}
+\end{figure}
+
+\enlargethispage{2\baselineskip}
+A picture like this tells you whether the design is any good. There are only a few arrows. The goblin doesn't know how fireflies behave, and the lever doesn't know what the boulder is for. Each
+module can be written, understood, and tested by itself, in an order that follows the arrows: first \code{Firefly}, and then \code{Goblin}, which needs to scatter them.
+
+\begin{aside}{Where should a channel be defined?}
+  Usually, in the module of the agent that listens to it. But OCaml modules can't depend on each other in a circle, and \code{Quest} already mentions \code{Firefly} and \code{Elder}. So they define \code{perched} and
+  \code{ask_progress}, even though \code{Quest} is the one listening. If that doesn't break the circle, give the channels a module of their own.
+\end{aside}

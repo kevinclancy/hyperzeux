@@ -1,0 +1,6 @@
+; The library that games depend on. It gathers the parts of Hyperzeux that are useful to game authors into one place.
+
+(library
+ (name hyperzeux)
+ (public_name hyperzeux)
+ (libraries hyperzeux.core hyperzeux.kit hyperzeux.runtime))

@@ -1,0 +1,10 @@
+(test
+ (name test_demo)
+ (build_if %{lib-available:alcotest})
+ (libraries hyperzeux big_board test_support alcotest)
+ (flags
+  (:standard -w -50))
+ (deps
+  (glob_files %{project_root}/demo/*.board))
+ (action
+  (run %{test} --compact)))

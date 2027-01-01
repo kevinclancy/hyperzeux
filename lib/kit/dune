@@ -1,0 +1,8 @@
+; Reusable pieces of games, written using only the vocabulary that hyperzeux.core provides to game authors.
+
+(library
+ (name hyperzeux_kit)
+ (public_name hyperzeux.kit)
+ (libraries hyperzeux.core)
+ (flags
+  (:standard -w -50 -open Hyperzeux_core)))

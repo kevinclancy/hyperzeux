@@ -1,0 +1,5 @@
+; The lessons from the book. Run them from the root of the project: dune exec examples/book/main.exe -- levers
+
+(executables
+ (names main make_boards)
+ (libraries hyperzeux lessons))

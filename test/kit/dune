@@ -1,0 +1,8 @@
+(test
+ (name test_kit)
+ (build_if %{lib-available:alcotest})
+ (libraries hyperzeux.core hyperzeux.kit test_support alcotest)
+ (flags
+  (:standard -w -50 -open Hyperzeux_core -open Hyperzeux_kit -open Test_support))
+ (action
+  (run %{test} --compact)))

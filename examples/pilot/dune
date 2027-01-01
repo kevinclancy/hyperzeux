@@ -1,0 +1,6 @@
+; Plays games without a human. Used by the tests, and by the tool that takes the book's screenshots.
+
+(library
+ (name pilot)
+ (wrapped false)
+ (libraries hyperzeux hyperzeux.core lantern))

@@ -1,0 +1,145 @@
+\renewcommand{\chaptersprite}{greeter}
+\chapter{Your First Game}\label{ch:first-game}
+
+By the end of this chapter, you'll have a window with a person in it who says hello when you walk into them. It takes about twenty
+lines of code. We'll get it running first, and then look at what each piece does.
+
+\section{Getting set up}
+
+You need OCaml 5.2 or later, along with \file{opam} and \file{dune}. From the directory that contains Hyperzeux, install what it
+depends on, and then make sure that it works by running the demo:
+
+\begin{shell}
+opam install . --deps-only --with-test
+dune exec demo/main.exe
+\end{shell}
+
+A window opens, showing the demo's world in the editor. Hold \key{Ctrl} and press \key{P} to play, use the arrow keys to walk, and press
+\key{Esc} to go back to the editor. Close the window when you've seen enough.
+
+To use Hyperzeux from a project of your own, install it. This command works from the same directory:
+
+\begin{shell}
+opam pin add hyperzeux .
+\end{shell}
+
+\section{A new project}
+
+Make a new directory somewhere else, and put two small files in it. The first is \file{dune-project}:
+
+\begin{plain}
+(lang dune 3.0)
+\end{plain}
+
+The second is \file{dune}, which says that our game is a program called \file{main} that uses Hyperzeux:
+
+\begin{plain}
+(executable
+ (name main)
+ (libraries hyperzeux))
+\end{plain}
+
+The game itself goes into \file{main.ml}:
+
+\listing[main.ml]{hello}{all}
+
+Run it using \file{dune exec ./main.exe}. \autoref{fig:hello-empty} shows what you should see.
+
+\begin{figure}[t]
+  \screenshot{hello-empty}
+  \caption{The editor, displaying a board that's empty except for the player. The panel on the right belongs to the current mode,
+    and the bar at the bottom shows where the mouse is.}
+  \label{fig:hello-empty}
+\end{figure}
+
+\section{Placing somebody on the board}
+
+The small blue figure is the player. Our greeter exists in the code, but there aren't any on the board yet, so let's add one.
+
+\begin{enumerate}
+  \item Point at the player and roll the mouse wheel to zoom in. If you get lost, hold the right mouse button and drag.
+  \item Hold \key{Ctrl} and press \key{2}. This is \term{agent mode}, and its panel shows which class of agent you're about to place.
+  \item Press the period key until the panel says \emph{greeter}.
+  \item Click near the player. The editor asks for a name, as in \autoref{fig:hello-name}. Call them Bob, and press \key{Enter}.
+  \item Hold \key{Ctrl} and press \key{P} to play.
+\end{enumerate}
+
+\begin{figure}[t]
+  \screenshot{hello-name}
+  \caption{Placing an agent. Every agent on a board has a unique name, which is how scripts refer to it.}
+  \label{fig:hello-name}
+\end{figure}
+
+Use the arrow keys to walk into Bob. He greets you, and waits for you to press \key{Space} before he continues
+(\autoref{fig:hello-play}). Press \key{Esc} to return to the editor, and \key{Alt}\,+\,\key{S} to save the board. On a Mac,
+\key{Alt} is the Option key.
+
+\begin{figure}[t]
+  \screenshot{hello-play}
+  \caption{Our first conversation. The speaker's name appears at the top of the box, and the text has the same color that they do.}
+  \label{fig:hello-play}
+\end{figure}
+
+\section{What the code says}
+
+Let's take the program one piece at a time.
+
+\code{open Hyperzeux} gives us the whole library. Its modules are listed in \file{lib/hyperzeux.ml}, and summarized in
+\autoref{ch:library}.
+
+\code{greeter} is an \term{agent class}: a kind of thing that can be placed on a board any number of times. We made it
+using \code{BumpBot.create}, which is a shortcut for agents that do something whenever somebody walks into them. It takes:
+
+\begin{itemize}
+  \item a name for the class, which the editor displays;
+  \item a sprite. \code{Still} means that it looks the same no matter which way the agent faces. This image is one of several that
+    are built into the library;
+  \item a color, by which the image is tinted;
+  \item a script to run when the agent is bumped. It receives the agent's \emph{context}, which is everything that it has access to, and whoever
+    did the bumping, whom we ignore.
+\end{itemize}
+
+The script says two lines and then closes the speech box. Look closely at \code{Speech.say_as}: it doesn't return until the
+user has finished reading, which could take minutes, and yet the game doesn't freeze in the meantime. Scripts can wait. That single
+ability is what makes this style of programming pleasant, and it's the subject of \autoref{ch:scripts}.
+
+\code{hello} is a \term{bundle}, which is a collection of related things for a game to be made out of. Ours contains just
+one agent class. \code{Bundle.empty} provides empty lists for everything that we don't mention.
+
+\code{App.edit} opens the editor. It's given the name of a board file and a list of bundles. \code{global_bundle} comes with the
+library, and contains things that most games want, such as the player, the camera, and some walls. The first time we run
+the program, there's no board to open, so we save a mostly empty one provided by \code{GlobalBundle.starter_board}.
+
+\autoref{fig:pieces} shows how these fit together. Code and boards refer to each other only by name: the board says ``there's an agent named
+Bob at this position, whose class is named greeter'', and the bundles say what a greeter is.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[node distance=8mm and 15mm]
+    \node[box] (global) {\code{global_bundle}\\[1pt]\footnotesize player, cameras, walls};
+    \node[box, below=of global] (hello) {\code{hello}\\[1pt]\footnotesize greeter};
+    \node[green, below=of hello] (file) {\file{hello.board}\\[1pt]\footnotesize where everything is};
+    \node[warm, right=22mm of hello] (app) {\code{App.edit}};
+    \node[box, right=of app, yshift=11mm] (editor) {the editor};
+    \node[box, right=of app, yshift=-11mm] (play) {the game};
+    \draw[flow] (global.east) -- (app);
+    \draw[flow] (hello.east) -- (app);
+    \draw[flow, {Stealth[length=5pt]}-{Stealth[length=5pt]}] (file.east) -- node[note, below right, xshift=-2mm] {opened, saved} (app);
+    \draw[flow] (app) -- (editor);
+    \draw[flow] (editor) to[bend left=20] node[note, right] {Ctrl-P} (play);
+    \draw[flow] (play) to[bend left=20] node[note, left] {Esc} (editor);
+  \end{tikzpicture}
+  \caption{A game is made out of bundles, which say what things are, and a board, which says where they are.}
+  \label{fig:pieces}
+\end{figure}
+
+\begin{pitfall}{Pitfall: the player's name}
+  The camera follows the agent named \code{player}, and most triggers only react to that agent. \code{starter_board} has already given the player
+  the right name. If you ever delete the player and add another, make sure to call it \code{player} as well.
+\end{pitfall}
+
+\begin{exercises}
+  \item Change what Bob says. Then give him a second page of text by calling \code{Speech.say_as} twice.
+  \item Place three greeters, each with a different color. The panel in agent mode has a color picker.
+  \item Use the name of whoever bumped into the greeter in the greeting. \code{PuppetExternal.get_name} takes the argument that we've been ignoring.
+\end{exercises}

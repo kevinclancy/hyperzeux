@@ -1,0 +1,144 @@
+\renewcommand{\chaptersprite}{robot}
+\chapter{Scripts}\label{ch:scripts}
+
+A robot that paces back and forth sounds like the simplest thing in the world. In most game engines, you'd write it as a function that's called sixty times per second, each time
+having to figure out where in its routine the robot is: am I walking east or west? How many steps have I taken? Is the pause over yet? The code that you actually
+had in mind is buried under bookkeeping.
+
+In Hyperzeux, you write this instead:
+
+\listing[lessons/Robots.ml]{Robots}{walk_steps+sentry}
+
+It reads like a description of the robot's day: walk six steps east, wait for half a second, walk six steps west, wait again, and repeat forever.
+
+\section{A program that takes its time}
+
+A \term{script} is an ordinary OCaml function that runs over the course of many \emph{ticks}. A tick is the unit of time in a game, and there are sixty per second. Some functions, such
+as \code{Walking.walk} and \code{Script.wait}, \emph{suspend} the script. The function that you called doesn't return until a later tick. In the meantime everybody else gets to run.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[x=0.82cm, y=1cm]
+    \foreach \t in {0,...,12} { \draw[slate!35] (\t, -0.5) -- (\t, 3.05); }
+    \foreach \t in {0,...,11} { \node[font=\scriptsize, text=slate] at (\t+0.5, -0.72) {\t}; }
+    \node[font=\footnotesize, text=slate, anchor=east] at (-0.15, -0.72) {tick};
+    \node[anchor=east] at (-0.15, 2.5) {sentry};
+    \node[anchor=east] at (-0.15, 1.5) {beacon};
+    \node[anchor=east] at (-0.15, 0.5) {villager};
+    \foreach \y in {0.5, 1.5, 2.5} { \draw[slate!50, line width=1pt] (0, \y) -- (12, \y); }
+    \foreach \t in {0, 5, 10} { \node[box, minimum width=0.5cm, minimum height=0.5cm, inner sep=0pt] at (\t+0.5, 2.5) {}; }
+    \foreach \t in {0, 3, 6, 9} { \node[warm, minimum width=0.5cm, minimum height=0.5cm, inner sep=0pt] at (\t+0.5, 1.5) {}; }
+    \foreach \t in {0, 8} { \node[green, minimum width=0.5cm, minimum height=0.5cm, inner sep=0pt] at (\t+0.5, 0.5) {}; }
+    \node[note] at (3, 2.78) {suspended};
+    \node[note] at (8, 2.78) {suspended};
+  \end{tikzpicture}
+  \caption{Three scripts sharing the same twelve ticks. Each box is a moment when a script runs. Along the lines between
+    them, the script is suspended, in the middle of whichever function it called.}
+  \label{fig:coroutines}
+\end{figure}
+
+This is known as \emph{cooperative multitasking}, and a function that can be suspended is called a \emph{coroutine}. OCaml 5 supports these directly, by means of effect handlers, but you don't need to know how those work. What you
+do need to know is the following:
+
+\begin{rulebox}{Rule: between waits, time stands still}
+  Everything that a script does between two suspensions happens in a single instant of game time. Nothing else moves or changes while it's happening.
+\end{rulebox}
+
+That's convenient: if you check that a cell is empty and then do something about it, without waiting in between, nobody can sneak into the cell. It also has a consequence that
+everybody runs into sooner or later.
+
+\begin{pitfall}{Pitfall: a loop that never waits}
+  A script that never suspends never lets anybody else run, so the game freezes:
+
+  \code{while true do () done}
+
+  Every loop that might run for a long time has to wait or walk somewhere inside of its body. If your game locks up as soon as you press \key{Ctrl}\,+\,\key{P}, look for a loop that doesn't.
+\end{pitfall}
+
+\section{The vocabulary of scripts}
+
+Every suspension comes down to one function, \code{Script.submit}, which requests an action and returns once it's over. There are only two actions: walking one
+step, and waiting. Everything else is built out of them, and you'll usually use these:
+
+\begin{api}
+val wait : int -> unit
+
+val wait_seconds : float -> unit
+
+val wait_until : (unit -> bool) -> unit
+\end{api}
+
+The first two wait for a number of ticks or seconds. \code{wait_until} checks a condition on each tick until it's true. The \code{Walking} module takes care of moving around:
+
+\begin{api}
+val try_walk : Puppet.t -> Direction.t -> Action.result
+
+val walk : Puppet.t -> Direction.t -> unit
+
+val walk_to : Agent.context -> string -> unit
+\end{api}
+
+These differ in what they do about obstacles. \code{try_walk} takes one step, if it can, and returns either \code{Success} or \code{Failure}. \code{walk} keeps trying until it succeeds, no matter
+how long that takes. \code{walk_to} finds its own way to a waypoint, and looks for another route if something gets in the way.
+
+The \code{Puppet.t} that the first two take is the agent's body. Scripts receive theirs as part of their context:
+
+\begin{api}
+type context = {
+  board : BoardInterface.t ;
+  me : Puppet.t ;
+}
+\end{api}
+
+\code{me} can be used to look at the agent's own position, and to change its color, its sprite, and the direction that it's facing. It can't be used to change the agent's position
+directly, since whether there's room for a move isn't up to the agent. \code{board} is how the agent finds out about and affects everything else. We'll meet its functions as we need them.
+
+\section{Scripts are just functions}
+
+Since a script is an ordinary function, you can organize it using everything that you already know. \code{walk_steps} above is a helper function. This robot uses recursion to trace out larger and larger squares:
+
+\listing[lessons/Robots.ml]{Robots}{dancer}
+
+And this one reacts to what it runs into. It walks straight ahead until something stops it, and then turns to the right:
+
+\listing[lessons/Robots.ml]{Robots}{turn_right+explorer}
+
+Its recursion never ends, but that's fine, because each call walks and therefore waits. It won't overflow the stack either, because the recursive calls are
+tail calls.
+
+Nothing says that a script has to move. This one makes a lamp blink:
+
+\listing[lessons/Robots.ml]{Robots}{beacon}
+
+Use \file{dune exec examples/book/main.exe -- robots} to see all four of them, as in \autoref{fig:robots}. Get in the sentry's way, and notice that it waits for you to leave, since it uses \code{walk}. Then get
+in the explorer's way, and notice that it turns.
+
+\begin{figure}[t]
+  \screenshot{robots}
+  \caption{The sentry (top left), the dancer (right), the beacon (center), the explorer (bottom), and the player (bottom left).}
+  \label{fig:robots}
+\end{figure}
+
+\section{Speed}
+
+How long does a step take? That depends on the agent's speed. An agent of speed~1 performs ten actions per second, which is one every six ticks. At a speed of 0.5, it's one
+every twelve ticks, and at 2, one every three. The player has a speed of 0.8.
+
+Only walking takes effort. \code{Script.wait 1} takes a single tick for every agent, fast or slow, and an agent that has been waiting can begin to walk right away.
+
+\section{Making an agent class}
+
+The four robots were made using a helper function that takes care of everything besides the script:
+
+\listing[lessons/Robots.ml]{Robots}{scripted}
+
+An agent class is a record. We've already seen most of the fields in the form of arguments to \code{BumpBot.create}. The last one, \code{initial_state}, is new, and explains why we couldn't
+simply say \code{script = ...}: an agent's script belongs to the \emph{state} that the agent is in, and a robot happens to have only one. Agents with more than one are the subject of the next chapter.
+
+\begin{exercises}
+  \item Write a robot that patrols a rectangle whose width and height are arguments.
+  \item Write a wanderer. It should pick a random direction, walk a few steps, pause, and repeat. If it bumps into something, it should give up on
+    that direction early.\answered
+  \item The sentry's \code{while} loop could be a recursive function instead. Rewrite it. Which version do you prefer?
+  \item What happens if you replace \code{try_walk} in the explorer with \code{walk}? Make a prediction first.
+\end{exercises}

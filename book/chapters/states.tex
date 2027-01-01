@@ -1,0 +1,159 @@
+\renewcommand{\chaptersprite}{villager}
+\chapter{States}\label{ch:states}
+
+People behave differently depending on what's going on. A guard who's asleep doesn't patrol, and one who's chasing you doesn't stop to chat. Cramming all of
+that into a single script leads to a tangle of flags. Instead, Hyperzeux agents are made out of \term{states}.
+
+At each moment, an agent is in exactly one state. The state determines which script the agent runs, and how it responds to everything that happens to it. Changing states
+changes all of that at once.
+
+\section{A neighbor with limited patience}
+
+Meet Mr.\ Grump. He's trying to take a nap. Wake him up, and he grumbles for a moment and then dozes off again. Wake him up three times, and he's had enough: he'll tell you so, and
+go somewhere quieter. \autoref{fig:grump-states} shows his states as circles with arrows between them, which is a good way to plan an agent before writing it.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=34mm]
+    \node[state] (dozing) {Dozing};
+    \node[state, left=of dozing] (grumbling) {Grumbling};
+    \node[state, right=of dozing] (leaving) {Leaving};
+    \draw[flow] (dozing) to[bend right=22] node[event, above] {bumped, 1st or 2nd time} (grumbling);
+    \draw[flow] (grumbling) to[bend right=22] node[event, below] {one second passes} (dozing);
+    \draw[flow] (dozing) to[bend left=22] node[event, above] {bumped, 3rd time} (leaving);
+    \draw[flow] (leaving) to[bend left=22] node[event, below] {arrives somewhere quiet} (dozing);
+  \end{tikzpicture}
+  \caption{The life of Mr.\ Grump.}
+  \label{fig:grump-states}
+\end{figure}
+
+Here is his entire mind:
+
+\listing[lessons/Grump.ml]{Grump}{dozing+grumbling+leaving}
+
+There's a lot going on here, so let's go through it slowly.
+
+\section{Blueprints of states}
+
+Each of the three definitions is a \term{state blueprint}: a record that describes a state. \code{State} is short for \code{Agent.State}. A blueprint has eight fields, but \code{State.empty "Dozing"}
+provides a version of each that does nothing, and the \code{with} syntax replaces only the ones that we care about. These are the fields that you can provide:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+  \toprule
+  \code{script} & Runs while the agent is in this state \\
+  \code{on_event} & Called when something happens to the agent, such as being bumped \\
+  \code{handlers} & Which messages the agent listens to, and how it responds (\autoref{ch:messages}) \\
+  \code{on_key_pressed}, \code{on_key_released} & Called when the user presses or releases a key \\
+  \code{assert_invariants} & Called on every tick, to check that nothing has gone wrong \\
+  \code{view} & What to display. Only cameras and ambient agents use this (\autoref{ch:cameras}). \\
+  \code{name} & Filled in by \code{State.empty} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+The three definitions refer to each other, so they're defined together, using \code{let rec ... and ...}. You may not have seen this done with records before. OCaml allows it, provided that
+the references are inside of functions, which these are.
+
+\section{Data that goes along with a state}
+
+What's the \code{int} in \code{int State.blueprint}? It's the type of the state's private data. Dozing needs to know how many times Mr.\ Grump has been woken up, so its data is a number. Every function in
+the blueprint receives that data as an argument, here called \code{bumps}.
+
+\code{State.create dozing 0} combines a blueprint with a value for its data, producing an actual state. To change the data, enter a new state that has different data: \code{State.create grumbling (bumps + 1)}.
+\code{leaving} doesn't need to remember anything, so its data is \code{()}.
+
+Giving each state only the data that it needs is more than a matter of tidiness. In many games, all of a character's variables are thrown together, and half of them are meaningless at any given time.
+Here it's impossible to ask how many times Mr.\ Grump has been bumped while he's leaving, because there's no such number.
+
+\section{Two ways to change states}
+
+Functions that respond to something, such as \code{on_event}, return an option. \code{Some state} means ``change to this state'', and \code{None} means ``stay in this one''.
+
+Scripts do it differently. They call \code{State.set_state}, which never returns, because the script that called it is over.
+
+Either way, the old state's script is abandoned wherever it happened to be. If somebody bumps into Mr.\ Grump while his script is in the middle of \code{Script.wait_seconds 1.}, and the state's
+\code{on_event} returns \code{Some ...}, then the code after the wait never runs.
+
+\begin{pitfall}{Pitfall: waiting in the wrong place}
+  Only scripts can wait. A function like \code{on_event} has to respond immediately, so calling \code{Script.wait} or \code{Walking.walk} from one is an error. If the response takes time, change to a state
+  whose script does the work. That's why Mr.\ Grump needs a \code{grumbling} state at all.
+\end{pitfall}
+
+\begin{pitfall}{Pitfall: using the same state twice}
+  A state remembers how far along its script is. Always call \code{State.create} at the moment when you change states, rather than creating a state once and holding on to it. This is also why
+  the \code{initial_state} field of an agent class is a function.
+\end{pitfall}
+
+\section{Trying it out}
+
+The class itself is familiar by now:
+
+\listing[lessons/Grump.ml]{Grump}{patience+refuge+agent_class}
+
+\begin{figure}[t]
+  \begin{subfigure}{0.325\linewidth}\screenshot{grump-1}\caption{The first bump}\end{subfigure}\hfill
+  \begin{subfigure}{0.325\linewidth}\screenshot{grump-2}\caption{The second}\end{subfigure}\hfill
+  \begin{subfigure}{0.325\linewidth}\screenshot[width=\linewidth, trim=168 170 632 350, clip]{grump-speech}\caption{The third}\end{subfigure}
+  \\[8pt]
+  \begin{subfigure}{\linewidth}\screenshot{grump-3}\caption{Off to find some peace and quiet. His waypoint is in the same cell as the plant.}\end{subfigure}
+  \caption{Testing the limits of Mr.\ Grump's patience.}
+  \label{fig:grump}
+\end{figure}
+
+Run the \file{grump} lesson and make a nuisance of yourself (\autoref{fig:grump}). Then try to answer these questions using only the code, and check your answers:
+
+\begin{itemize}
+  \item What happens if you bump into him while he's grumbling? (\code{grumbling} doesn't define \code{on_event}, so nothing does.)
+  \item What if you stand in his way while he's leaving? (\code{walk_to} finds another route, or waits for one to open up.)
+\end{itemize}
+
+\section{Responding to keys}
+
+Any agent can respond to the keyboard. This is how the player works, and nothing stops you from making a different kind of player. Here's the essence of an agent that takes one step per key press:
+
+\listing[lessons/Hopper.ml]{Hopper}{standing+hopping}
+
+The library's own player is more refined. It keeps walking for as long as you hold a key, and remembers keys that are pressed while it's in the middle of a step. It's only one state long, and you'll
+find it in \file{lib/kit/Player.ml}. The keys that games can use are \code{Up}, \code{Down}, \code{Left}, \code{Right}, and \code{Space}.
+
+\section{Cleaning up}
+
+Sometimes a script changes something temporarily and needs to put it back, even if it's abandoned halfway through. When a script is abandoned, the function that it's waiting in raises
+the exception \code{Script.Cancelled}. This means that OCaml's usual tool for cleaning up works for scripts as well:
+
+\begin{ocaml}
+Fun.protect ~finally:(fun () -> Puppet.set_color me Color.white) (fun () ->
+  Puppet.set_color me Color.red;
+  Script.wait_seconds 5.
+)
+\end{ocaml}
+
+Whether the five seconds pass or the agent changes states after two, its color ends up white. Scripts are also cancelled when the game ends.
+
+\begin{pitfall}{Pitfall: catching everything}
+  \code{try ... with _ -> ...} around code that waits also catches \code{Cancelled}, so the script carries on after it was supposed to have been abandoned. Catch specific exceptions instead.
+\end{pitfall}
+
+\section{Checking assumptions}
+
+When you write a state, you have certain things in mind: a guard never leaves the vault, say. If a mistake elsewhere makes that untrue, the symptoms may show up much later. \code{assert_invariants} is called on every
+tick, and is supposed to raise an exception if something's amiss. The game then stops immediately, and the editor tells you why. The \code{Invariants} module has some common ones:
+
+\begin{ocaml}
+{ (State.empty "Guarding") with assert_invariants = Invariants.in_region "vault" }
+\end{ocaml}
+
+\section{BumpBot, demystified}
+
+In \autoref{ch:first-game} we made a greeter using \code{BumpBot.create}. There's no magic in it, just an agent with two states:
+
+\listing[lib/kit/BumpBot.ml]{BumpBot}{create}
+
+Most of the library's \file{kit} directory is like this. When you wonder how something works, go and read it. It uses the same tools that you do.
+
+\begin{exercises}
+  \item Mr.\ Grump holds a grudge forever. Make him forget about being bumped into if nobody does it again for ten seconds. Which state needs to change, and how?\answered
+  \item Draw a diagram for a shopkeeper who greets you the first time, makes an offer the second time, and sulks for a minute if you leave without buying anything. Then write the blueprints.
+  \item Build a player that runs out of breath: after twenty steps without a pause, it has to rest for two seconds.
+\end{exercises}

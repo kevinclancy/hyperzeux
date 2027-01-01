@@ -1,0 +1,125 @@
+\renewcommand{\chaptersprite}{window}
+\chapter{The Editor}\label{ch:editor}
+
+Most of a game's character comes from its places, and the quickest way to make a place is to draw it. This chapter is a tour of the editor.
+Keep it open while you read: run the program from \autoref{ch:first-game}, and try things as they come up. \autoref{ch:editor-reference}
+lists every key.
+
+\section{Finding your way around}
+
+A \term{board} is a world, or a part of one. It's made out of one or more \term{layers}, each of which is a grid of
+\term{cells}. A cell is 8 pixels wide and 14 pixels tall, and is identified by its column and row, counted from zero at the top left.
+The coordinates of the cell under the mouse are displayed at the bottom of the screen.
+
+The editor is always in one of nine \term{modes}, and each of them edits one aspect of the board. Hold \key{Ctrl} and press a number from
+\key{1} to \key{9} to switch. Each mode has its own panel at the top right. If you forget which is which, \key{F1} displays a list
+(\autoref{fig:editor-help}).
+
+\begin{figure}[t]
+  \screenshot{editor-help}
+  \caption{Press F1 for help.}
+  \label{fig:editor-help}
+\end{figure}
+
+The remaining controls work in every mode:
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Mouse wheel & Zoom in and out around the mouse \\
+  Right mouse button, held & Drag the board \\
+  \key{Alt}\,+\,\key{S}, \key{Alt}\,+\,\key{O} & Save, open \\
+  \key{Ctrl}\,+\,\key{P} & Play. \key{Esc} comes back. \\
+  \key{Ctrl}\,+\,\key{O}, \key{Ctrl}\,+\,\key{A} & Search for a static object, or for an agent class \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Playing never changes the board that you're editing. However much mayhem you cause, pressing \key{Esc} puts everything back.
+
+\section{Drawing a house}
+
+Let's make somewhere for the player to live. Start with walls: switch to \term{line mode} using \key{Ctrl}\,+\,\key{6}, hold the left mouse button,
+and drag out a rectangle around the player. As you draw, the pieces connect to each other, forming corners and junctions as needed. Leave a gap for the door
+(\autoref{fig:editor-lines}).
+
+\begin{figure}[t]
+  \screenshot{editor-lines}
+  \caption{Line mode chooses the right piece of wall for each cell, based on its neighbors.}
+  \label{fig:editor-lines}
+\end{figure}
+
+Next, switch to \term{text mode} with \key{Ctrl}\,+\,\key{5}. Click a cell inside of the house and start typing. Each character occupies a cell, and what you
+type becomes part of the scenery. \key{Enter} begins a new line, and \key{Esc} finishes.
+
+\section{Static objects}
+
+Walls and letters are both examples of \term{static objects}: scenery that occupies a cell and never does anything. Press
+\key{Ctrl}\,+\,\key{1} to choose among all of them and place them one at a time. The period and comma keys step forward and backward through the list, but once a game
+has many objects, searching is faster. Press \key{Ctrl}\,+\,\key{O}, type part of a name, and press \key{Enter} to take the first match
+(\autoref{fig:editor-search}).
+
+\begin{figure}[t]
+  \begin{subfigure}{0.49\linewidth}\screenshot{editor-search}\caption{Searching for ``pl''}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\screenshot{editor-objects}\caption{A garden}\end{subfigure}
+  \caption{Choosing a static object by name, and then planting several of them.}
+  \label{fig:editor-search}
+\end{figure}
+
+The panel shows whether an object is \emph{traversable}, meaning that agents can walk over it. Walls aren't, and plants are. It also lets you choose a color, by which the
+object's image is tinted.
+
+Press \key{F} to fill the area under the mouse. Filling spreads in four directions until it reaches a cell containing a different object or color.
+
+\begin{aside}{There's only one thing per cell}
+  Each cell of a layer holds exactly one static object. Cells that look empty hold an object called \code{empty}, which
+  is how you erase: select \code{empty}, and draw with it. Agents are separate, so an agent can stand on top of any traversable object.
+\end{aside}
+
+\section{Agents}
+
+You've already used agent mode, \key{Ctrl}\,+\,\key{2}. To remove an agent, point at it and press \key{Delete}. The panel also has a slider for the agent's speed, which
+starts at whatever its class suggests. An agent of speed~1 takes ten steps per second, and one of speed 0.5 takes five.
+
+\section{Names for places}
+
+The remaining modes don't draw anything that the player can see. They give names to places, so that code can refer to them
+without mentioning coordinates. \autoref{fig:editor-places} shows all three kinds on the board that we'll build in Part IV.
+
+\begin{description}[leftmargin=1.5em, style=unboxed, font=\sffamily\bfseries\color{dusk}]
+  \item[Waypoints] (\key{Ctrl}\,+\,\key{8}) are single cells, such as the place where an agent should wait. Click a cell to add one.
+    Right-click an existing one to select it, and then describe it or delete it.
+  \item[Regions] (\key{Ctrl}\,+\,\key{3}) are areas, such as the inside of a room. A region is made out of any number of rectangles, called
+    \emph{components}. Press \emph{New region}, and then \emph{New component}, and then click two opposite corners.
+  \item[Paths] (\key{Ctrl}\,+\,\key{9}) are sequences of cells, for cameras to travel along. Create one, and then click to add nodes. The editor draws
+    the smooth curve that the camera will follow.
+\end{description}
+
+\begin{figure}[t]
+  \screenshot{editor-waypoints}
+  \caption{Waypoints, regions, and a path, as displayed by the editor. None of them are visible during the game.}
+  \label{fig:editor-places}
+\end{figure}
+
+If a script refers to a place that isn't on the board, the game stops with a message that says what's missing, such as
+\emph{the board has no waypoint named ``front door''}. You'll then be back in the editor, where you can add it.
+
+\section{Ambient agents and layers}
+
+\key{Ctrl}\,+\,\key{4} manages \term{ambient agents}, which have no body and no position. They take care of things like playing music. The starter board has one,
+called \code{Maestro}.
+
+\key{Ctrl}\,+\,\key{7} manages layers. The starter board has two. The world that you walk around in is called \code{main}. The other, \code{speech_box}, is where
+conversations are drawn. Select it, and you'll find the box itself, made out of ordinary static objects. You're free to redecorate it. Select \code{main} again when you're done, since the other modes
+all apply to the selected layer.
+
+\begin{pitfall}{Pitfall: saving to the right place}
+  Filenames are relative to the directory that you ran the program from. If your game can't find a board that you've saved, look for it there.
+\end{pitfall}
+
+\begin{exercises}
+  \item Give the house a second room, and a garden enclosed by a fence. Put a greeter in each.
+  \item Find out what happens when you draw a line next to one that's already there, and when you draw across one.
+  \item Select the \code{speech_box} layer and change the color of the box. Play the game and talk to somebody. Which
+    parts of your change survive when text appears?
+\end{exercises}

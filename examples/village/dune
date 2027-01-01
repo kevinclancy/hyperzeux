@@ -1,0 +1,6 @@
+; The finished version of the game built in docs/tutorial.md. Run it from the root of the project:
+; dune exec examples/village/main.exe
+
+(executable
+ (name main)
+ (libraries hyperzeux))

@@ -1,0 +1,8 @@
+(test
+ (name test_runtime)
+ (build_if %{lib-available:alcotest})
+ (libraries hyperzeux hyperzeux.core hyperzeux.runtime test_support alcotest raylib)
+ (flags
+  (:standard -w -50 -open Hyperzeux_core -open Hyperzeux_runtime -open Test_support))
+ (action
+  (run %{test} --compact)))

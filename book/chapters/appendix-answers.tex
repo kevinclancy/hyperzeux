@@ -1,0 +1,45 @@
+\renewcommand{\chaptersprite}{lantern}
+\chapter{Selected Answers}\label{ch:answers}
+
+There's more than one good answer to most of these. The code is in \file{examples/book/lessons/Solutions.ml}, and is tested by \file{test/examples/SolutionTest.ml}.
+
+\subsection{\ref*{ch:scripts}.2\quad The wanderer}\label{answers:4}
+
+\code{stroll} uses \code{try_walk}, so that it finds out about obstacles, and stops calling itself as soon as it meets one.
+
+\listing[lessons/Solutions.ml]{Solutions}{wanderer}
+
+\subsection{\ref*{ch:states}.1\quad The forgiving grump}\label{answers:5}
+
+Only \code{dozing} has to change. It gets a script that forgives everything after ten seconds. If somebody bumps into him before then, the script is abandoned along with the state, so the ten seconds start over, without our having
+to keep track of them.
+
+\listing[lessons/Solutions.ml]{Solutions}{forgiving_grump}
+
+This version turns red, rather than leaving, when it loses its patience.
+
+\subsection{\ref*{ch:messages}.2\quad The careful lamp}\label{answers:7}
+
+The message has to say \emph{which} lever was pulled. The lamp remembers the names of all levers that are on. Counting them instead would seem simpler, but the names make it impossible to count the same lever twice.
+
+\listing[lessons/Solutions.ml]{Solutions}{switch+switch_changed+careful_lamp}
+
+\subsection{\ref*{ch:places}.1\quad The doorway that seals itself}\label{answers:8}
+
+Put one region in the doorway, and another just past it. The wait gives the player time to get out of the way. A player who stands still in the doorway would end up inside of the wall, but they could still walk out, since only the cell that they're
+moving \emph{into} matters.
+
+\listing[lessons/Solutions.ml]{Solutions}{trapdoor}
+
+\subsection{\ref*{ch:cameras}.2\quad The title screen}\label{answers:10}
+
+Once its state changes to one with an empty view, the camera is still there, but it doesn't display anything. The board needs a layer named \code{title} that's large enough to cover the screen.
+
+\listing[lessons/Solutions.ml]{Solutions}{title_screen}
+
+\subsection{\ref*{ch:cutscenes}.2\quad Assembling the cast}\label{answers:11}
+
+\code{with_acquired} releases the actor when its function returns, so the rest of the work has to happen inside of it. Recursion takes care of any number of actors. By the time the list is empty, everybody has been acquired and is
+on their way, and all that's left is to wait for them.
+
+\listing[lessons/Solutions.ml]{Solutions}{assemble}

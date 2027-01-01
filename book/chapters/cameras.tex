@@ -1,0 +1,92 @@
+\renewcommand{\chaptersprite}{lamp}
+\chapter{Layers and Cameras}\label{ch:cameras}
+
+The speech box floats above the world. The world scrolls when you walk. Neither is built into the engine: both are the work of \term{cameras}, and you can write your own. Maps,
+scores, title screens, and split screens are all a matter of pointing another camera at something.
+
+\section{What a camera does}
+
+A board is a stack of layers, and only some of them are visible at any time. A camera is an agent whose job is to decide what gets displayed. Its \code{view} returns a list of
+\term{viewports}, each of which displays part of one layer:
+
+\begin{api}
+type viewport = {
+  layer : string ;
+  pos : Vec2.t ;
+  scale : float ;
+}
+\end{api}
+
+\code{pos} is the point of the layer that appears at the top left corner of the screen, measured in the layer's own pixels. \code{scale} says how many times larger than its actual size the layer is drawn. \autoref{fig:viewport} illustrates both.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \fill[mist] (0, 0) rectangle (5.2, -3.4);
+    \draw[dusk] (0, 0) rectangle (5.2, -3.4);
+    \node[anchor=north west, font=\footnotesize, text=dusk] at (0.05, -0.05) {layer};
+    \fill[glow] (1.7, -1.2) rectangle (3.9, -2.6);
+    \draw[amber, line width=1pt] (1.7, -1.2) rectangle (3.9, -2.6);
+    \fill[amber] (1.7, -1.2) circle (2pt) node[above, font=\footnotesize, text=amber] {\code{pos}};
+    \fill[glow] (7.4, -0.3) rectangle (11.8, -3.1);
+    \draw[amber, line width=1pt] (7.4, -0.3) rectangle (11.8, -3.1);
+    \node[font=\footnotesize, text=dusk, anchor=north west] at (7.45, -0.35) {screen};
+    \draw[slate, dashed] (3.9, -1.2) -- (7.4, -0.3);
+    \draw[slate, dashed] (3.9, -2.6) -- (7.4, -3.1);
+    \node[note] at (5.95, -1.9) {$\times$ \code{scale}};
+  \end{tikzpicture}
+  \caption{A viewport magnifies part of a layer to fill the screen.}
+  \label{fig:viewport}
+\end{figure}
+
+Every board gets one camera of each class that the game defines. You don't place them in the editor. They're drawn on top of each other in the order that they appear in the bundles, and so are the viewports of a single camera.
+The global bundle has two: \code{WorldCamera}, which follows the player around the layer \code{main}, and \code{SpeechCamera}, which displays the layer \code{speech_box}, but only while somebody is speaking.
+
+\section{A minimap}
+
+Let's add a small map to the corner of the screen, which appears and disappears when you press \key{Space}. Since a camera is an agent, that calls for two states:
+
+\listing[lessons/Minimap.ml]{Minimap}{minimap}
+
+All of the thinking goes into working out \code{pos}. We want the world's right edge to be 20 pixels away from the right edge of the screen. Measuring in the layer's own pixels, the screen is \code{screen.x /. scale} wide, so its left edge belongs
+to the left of the world, which makes \code{x} negative. That's allowed. A viewport that extends past the edge of a layer displays nothing there.
+
+\listing[lessons/Minimap.ml]{Minimap}{scale+viewport}
+
+\begin{figure}[t]
+  \screenshot{minimap}
+  \caption{The same layer, displayed by two cameras.}
+  \label{fig:minimap}
+\end{figure}
+
+The map in \autoref{fig:minimap} shows the same layer that the player is walking around in. There's no copy to keep up to date, so if a gate opens, it opens on the map.
+
+\begin{rulebox}{Rule: views only look}
+  A \code{view} function is called right before drawing, and sees the board exactly as it's about to appear. It must not change anything, and it can't wait.
+\end{rulebox}
+
+\section{Displays}
+
+The other common use for a camera is a display that stays in place while the world moves, such as a score. It takes three ingredients: a layer that's large enough to hold the text, a region on
+that layer, so that \code{board.draw_text} has somewhere to write, and a camera whose viewport never moves. We'll build one for the game in \autoref{ch:quest}.
+
+\section{Transparency}
+
+Layers are drawn back to front, and static objects cover whatever is behind them. To let something show through, fill part of a layer with the object named \code{transparent}. The speech layer does this everywhere outside of its box. The object
+is visible in the editor, so that you can tell where it is, but not during the game.
+
+\section{Ambient agents that draw}
+
+A camera can only display layers. If you need to draw something that isn't made out of cells, such as rain, or a circle of light around the player, use an ambient agent. Its \code{view} is called once per frame, and may
+draw straight to the screen using Raylib, the graphics library that Hyperzeux is built on. Programs that do this need to add \code{raylib} to their dune file.
+
+\section{Steering the world's camera}
+
+\code{WorldCamera} normally follows the player, but a script can take control of it, aim it somewhere else, or send it along a path. That requires \emph{acquiring} it, which brings us to the next chapter.
+
+\begin{exercises}
+  \item Move the minimap to the bottom left corner of the screen.
+  \item Make a title screen that covers everything until the user presses \key{Space}.\answered
+  \item Write a camera that replaces \code{WorldCamera} and never scrolls. Instead, it should switch to the next ``room'' when the player walks off of the edge of the screen.
+    You'll need a copy of \code{global_bundle} with different \code{camera_classes}.
+\end{exercises}

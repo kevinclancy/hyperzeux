@@ -1,0 +1,49 @@
+% Making Games with Hyperzeux. To build it, run make.
+
+\documentclass[11pt, oneside, openany]{book}
+\title{Making Games with Hyperzeux}
+\input{style}
+
+\begin{document}
+
+\frontmatter
+\input{chapters/title}
+\input{chapters/preface}
+\cleardoublepage
+\renewcommand{\chaptersprite}{sign}
+\tableofcontents
+
+\mainmatter
+\bookpart{First Steps}{A running game, the editor that you'll use to arrange it, and a world made out of your own scenery.}
+\input{chapters/first-game}
+\input{chapters/editor}
+\input{chapters/worlds}
+
+\bookpart{Agents}{How things move, make decisions, and talk to each other, and exactly when all of that happens.}
+\input{chapters/scripts}
+\input{chapters/states}
+\input{chapters/ticks}
+\input{chapters/messages}
+\input{chapters/places}
+
+\bookpart{The Show}{Speech, music, cameras, and the art of making several agents perform a scene together.}
+\input{chapters/speech}
+\input{chapters/cameras}
+\input{chapters/cutscenes}
+
+\bookpart{The Lantern of Hollow Hill}{A complete game, from the first sketch to the closing scene, along with tests that play it from start to finish.}
+\input{chapters/design}
+\input{chapters/creatures}
+\input{chapters/puzzles}
+\input{chapters/quest}
+\input{chapters/testing}
+\input{chapters/finishing}
+
+\appendix
+\input{chapters/appendix-editor}
+\input{chapters/appendix-library}
+\input{chapters/appendix-trouble}
+\input{chapters/appendix-format}
+\input{chapters/appendix-answers}
+
+\end{document}

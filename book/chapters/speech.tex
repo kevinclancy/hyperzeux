@@ -1,0 +1,95 @@
+\renewcommand{\chaptersprite}{greeter}
+\chapter{Words and Music}\label{ch:speech}
+
+A world full of silent people gets old quickly. You've already seen \code{Speech.say_as} at work. This chapter covers what else you can do with the speech box, and then adds a soundtrack.
+
+\section{Saying things}
+
+Two functions put text on the screen:
+
+\begin{api}
+val say : BoardInterface.t -> ?speaker:PuppetExternal.t -> string list -> unit
+
+val say_as : Agent.context -> string list -> unit
+
+val close : BoardInterface.t -> unit
+\end{api}
+
+\code{say_as} is for an agent that's speaking for itself. \code{say} works from anywhere. Without a speaker, it's the voice of a narrator. With one, the speaker's name and color are
+used. Either way, each string is one line, and the function returns when the user presses \key{Space}.
+
+The box stays open afterward, so that several pages of text in a row don't make it flicker. When the conversation is over, call \code{Speech.close}.
+
+The speaker doesn't have to be the agent whose script is running. That's a convenient way to put words into other people's mouths. Here, the player overhears two neighbors, neither
+of whom has a script at all. A trigger does the talking for both of them:
+
+\listing[lessons/Gossip.ml]{Gossip}{eavesdrop}
+
+\begin{figure}[t]
+  \screenshot{gossip}
+  \caption{The whole conversation is a single script, so it reads like one.}
+  \label{fig:gossip}
+\end{figure}
+
+Look at how \code{say} is defined inside of the script. A conversation between two people is easier to read, and to write, when each line begins with the name of whoever's talking. Small
+helpers like this one are often worth it, even if they're used in only one place.
+
+\begin{aside}{Width and height}
+  The standard speech box has room for eight lines of 58 characters. Text that doesn't fit is cut off rather than wrapped, so you're the one who decides where lines break. The
+  box is an ordinary layer. If you resize it and the region \code{speech_box} inside of it, there will be more room.
+\end{aside}
+
+\section{What goes wrong in conversations}
+
+The game doesn't stop while somebody is talking. Other agents keep moving, and so can the player. Usually that's good, since a world that freezes feels lifeless, but it
+does have consequences. If you'd rather have the player stand still and listen, \autoref{ch:puzzles} shows how.
+
+If two scripts use the speech box at once, the second one's text replaces the first one's. The user presses \key{Space}, which acknowledges what's on the screen, and the first script is left waiting for an
+acknowledgement that never comes. The remedy is to make sure that only one conversation takes place at a time. Bumping takes care of most cases by itself, since you can only bump into one person at a time, and
+long scenes should acquire the agents that they involve, which is the subject of \autoref{ch:cutscenes}.
+
+If a script is abandoned in the middle of a conversation, the box stays open. For scripts that might be interrupted, use \code{Fun.protect} to close it:
+
+\begin{ocaml}
+Fun.protect ~finally:(fun () -> Speech.close board) (fun () ->
+  Speech.say board [ "Once upon a time..." ];
+  Speech.say board [ "...somebody interrupted." ]
+)
+\end{ocaml}
+
+\section{Music}
+
+The \code{Music} module plays one song at a time:
+
+\begin{api}
+val play : ?fade_in:float -> BoardInterface.t -> string -> unit
+
+val fade_out : BoardInterface.t -> float -> unit
+
+val stop : BoardInterface.t -> unit
+\end{api}
+
+Songs are files, such as MP3 or OGG, and the filename is relative to the directory that the game runs in. This trigger plays a tune while you're introduced to a new part of the world:
+
+\begin{ocaml}
+Trigger.create "cave entrance" (fun board _ ->
+  Music.play board "music/dripping.ogg" ~fade_in:3.;
+  Speech.say board [ "It's colder in here than it ought to be." ];
+  Speech.close board;
+  Music.fade_out board 5.
+)
+\end{ocaml}
+
+\code{fade_out} takes five seconds and returns once the music has stopped. \code{play} returns right away.
+
+None of these functions touch the speakers directly. They send messages on \code{Music.channel}, which the ambient agent \code{Maestro} listens to, and it's the
+Maestro that does the work. So music only plays on boards that have one, as the starter board does. This arrangement has a nice side effect: when a game is tested without a window,
+nobody has to do anything special about the music.
+
+If a song can't be found, the game stays silent and carries on.
+
+\begin{exercises}
+  \item Give the gossips a second conversation, which takes place when you walk past them again.
+  \item Write \code{say_slowly}, which displays a line one word at a time. \code{board.draw_text} can write into the speech box's region directly. What should happen if the user presses \key{Space} early?
+  \item Make a jukebox: an agent that plays the next song in a list each time it's bumped.
+\end{exercises}

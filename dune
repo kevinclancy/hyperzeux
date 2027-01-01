@@ -1,0 +1,6 @@
+; We document local definitions using doc comments, which warning 50 (unattached documentation comment) objects to.
+
+(env
+ (_
+  (flags
+   (:standard -w -50))))

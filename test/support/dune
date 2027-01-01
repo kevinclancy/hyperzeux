@@ -1,0 +1,8 @@
+; Tools for writing tests. Requires alcotest; when it isn't installed, the tests are skipped.
+
+(library
+ (name test_support)
+ (optional)
+ (libraries hyperzeux.core alcotest)
+ (flags
+  (:standard -w -50 -open Hyperzeux_core)))

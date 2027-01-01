@@ -1,0 +1,114 @@
+\renewcommand{\chaptersprite}{coin}
+\chapter{Places That Matter}\label{ch:places}
+
+Boulders, pressure plates, locked gates, and treasure are the staples of any self-respecting dungeon. In this chapter you'll build all four, and learn how agents find their way around, and how
+to change the scenery while a game is running.
+
+\section{Something to push}
+
+A boulder is an agent that rolls when it's pushed. When somebody bumps into it, it needs to know which direction the push came from. The event tells us who did it, and we can compare their position with our own:
+
+\listing[lessons/Vault.ml]{Vault}{direction_between+boulder}
+
+If there's a wall on the other side, \code{try_walk} fails, and the boulder stays where it is. Pushing a boulder takes two moves: a bump that sets it in motion, and then a step into the cell that it left. If you hold down an arrow
+key, this happens so quickly that it feels like shoving something heavy.
+
+\section{Regions have minds of their own}
+
+A \term{region} is a named area of the board. If one of your bundles contains a \term{region agent} class with the same name as a region, then an agent of that class watches over it. Region agents have
+states, scripts, and handlers like everybody else. What's different is the events that they receive:
+
+\begin{api}
+type event =
+  | Entered_by of PuppetExternal.t
+  | Exited_by of PuppetExternal.t
+\end{api}
+
+That's exactly what a pressure plate needs:
+
+\listing[lessons/Vault.ml]{Vault}{gate+plate}
+
+The plate responds to anybody, including boulders. Push one onto it, and the gate stays open.
+
+\section{Changing the scenery}
+
+How does the gate open? By replacing scenery, using \code{board.draw_text}:
+
+\begin{api}
+draw_text : string -> fill:string -> Color.t -> string list -> unit ;
+\end{api}
+
+It writes lines of text into a region, and then fills the rest of the region with a static object. We don't have any text to write, so the whole region is filled. The object that we choose
+decides whether agents can walk through: \code{"gate"} is solid and \code{"empty"} isn't. The region has to have exactly one component, and the change takes effect at the end of the tick.
+
+This one function covers a lot of ground. Doors, bridges, lights, scoreboards, and walls that crumble are all regions whose contents change.
+
+\begin{figure}[t]
+  \begin{subfigure}{0.49\linewidth}\screenshot{vault-closed}\caption{The plate is free, and the gate is shut.}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\screenshot{vault-open}\caption{The boulder holds it open.}\end{subfigure}
+  \caption{The \file{vault} lesson. On the right, the player has already collected one of the coins.}
+  \label{fig:vault}
+\end{figure}
+
+\section{Triggers}
+
+Most of the time, you only want to run a script when the player enters a region. There's a shortcut for that, just as there was for bumping:
+
+\begin{api}
+val create : ?filter:filter ->
+             ?repeat:bool ->
+             string ->
+             (BoardInterface.t -> PuppetExternal.t -> unit) ->
+             RegionAgent.region_agent_class
+\end{api}
+
+\code{Trigger.create name script} runs its script when the player walks into the region called \code{name}. It happens only once, unless you pass \code{~repeat:true}. To react to somebody other than the player,
+use \code{~filter:(PuppetNamed "Bob")} or \code{~filter:AnyPuppet}.
+
+Coins show how triggers and scenery work together. A coin is a traversable static object, inside of a region that's one cell in size. Walking into the region erases its contents:
+
+\listing[lessons/Vault.ml]{Vault}{coin+coins}
+
+This is the usual way to make things that can be picked up. They don't have to be agents, since all they do is sit there until they disappear.
+
+\autoref{fig:vault} shows the finished room. In the board's picture, regions are marked just like everything else, and each region is stretched to include all of the cells that mention it:
+
+\wholelisting[lessons/Vault.ml]{Vault}{board}
+
+\section{Finding the way}
+
+A \term{waypoint} is a cell with a name. We've used them twice already without much comment: \code{Walking.walk_to context "peace and quiet"} sent Mr.\ Grump to one.
+
+\code{walk_to} finds a shortest route that avoids solid scenery and other agents. If somebody steps into the way, it looks for a new one. If there's no route at all, because somebody has shut a gate, for instance,
+it waits and keeps checking. A courier who visits the whole town is therefore just a list of names:
+
+\listing[lessons/Courier.ml]{Courier}{rounds+courier}
+
+If you want the route itself, \code{board.get_path} returns it as a list of directions, or \code{None} if there isn't one. This lets you ask how far away something is, or find out whether the player has walled themselves in. You could also take just the first
+few steps, and then reconsider, which is how the creatures in \autoref{ch:creatures} chase somebody who won't stand still.
+
+\begin{pitfall}{Pitfall: a route to somebody}
+  Routes avoid other agents, \emph{including one that's standing at the destination}. Asking for a path to the cell that the player is in always returns \code{None}. Ask for a path to one of the neighboring cells instead.
+\end{pitfall}
+
+\section{Asking the board}
+
+Here are the remaining functions for finding things by name. Each of them raises \code{Not_on_board} if there's nothing with that name, except for \code{find_puppet}, which returns an option.
+
+\begin{api}
+get_waypoint : string -> Position.t ;
+
+get_region : string -> Region.t ;
+
+get_puppet : string -> PuppetExternal.t ;
+
+find_puppet : string -> PuppetExternal.t option ;
+\end{api}
+
+A \code{PuppetExternal.t} is somebody else's body. You can look at its name, position, and color, but you can't change them. If you want somebody else to do something, send them a message.
+
+\begin{exercises}
+  \item Make a doorway that seals itself shut behind the player.\answered
+  \item Open the gate only while two plates are both occupied. Where does the count belong?
+  \item Two boulders are next to each other, and you push one into the other. What happens? Change the boulder so that a whole row of them can be pushed at once.
+\end{exercises}

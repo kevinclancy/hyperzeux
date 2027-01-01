@@ -1,0 +1,14 @@
+; The images used by the global bundle, built into the library so that games can use them without installing any files.
+
+(library
+ (name hyperzeux_assets)
+ (public_name hyperzeux.assets))
+
+(rule
+ (targets Embedded.ml)
+ (deps
+  (source_tree global))
+ (action
+  (with-stdout-to
+   %{targets}
+   (run embed/embed.exe global))))

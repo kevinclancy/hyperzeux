@@ -1,0 +1,77 @@
+\renewcommand{\chaptersprite}{elder}
+\chapter{The Grove and the Elder}\label{ch:puzzles}
+
+This chapter adds the puzzle that guards the third firefly, somebody to give the player advice, and a player who listens to it. Both reuse ideas from Part II, with small but important twists.
+
+\section{The boulder}
+
+The boulder is the one from \autoref{ch:places}, with a third state. When it's recalled, it rolls home:
+
+\listing[lantern/Boulder.ml]{Boulder}{recall+home+resting+rolling+returning}
+
+This is a good example of what states buy us. Being recalled is a new ability, and adding it didn't require touching \code{rolling}. We also get a sensible answer to an awkward question for free: what if somebody pushes
+the boulder while it's rolling home? Nothing happens, because \code{returning} doesn't respond to bumps.
+
+\begin{pitfall}{Pitfall: a message at the wrong moment}
+  The boulder ignores \code{recall} while it's \code{rolling}. That state lasts for a fraction of a second, and the player can't push the boulder and pull the lever at the same time, so it doesn't matter here. It's still worth asking, for
+  each state, which messages might arrive during it, and whether ignoring them is all right.
+\end{pitfall}
+
+\section{The gate, the plate, and the lever}
+
+The plate hasn't changed much since the \file{vault} lesson either:
+
+\listing[lantern/Grove.ml]{Grove}{gate+plate}
+
+The lever is a bump bot whose script sends a message, and then shows itself being pulled for half a second. Bumps are ignored while the script is running, so the lever can't be pulled again until it's back up:
+
+\listing[lantern/Grove.ml]{Grove}{lever}
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.72\linewidth}\screenshot{lantern-boulder}\caption{The boulder, the plate, and the lever are on the right.}\end{subfigure}\\[8pt]
+  \begin{subfigure}{0.72\linewidth}\screenshot{lantern-gate}\caption{With the boulder on the plate, the way to Glimmer is open.}\end{subfigure}
+  \caption{The grove, before and after.}
+  \label{fig:grove}
+\end{figure}
+
+The plate closes the gate as soon as somebody leaves, without checking whether anybody else is still standing on it. That's only correct because the plate is a single cell, and two agents can't share one. If you make a larger
+plate, it will have to count how many agents are on it.
+
+\section{The elder}
+
+The elder gives different advice depending on how many fireflies have been found. She doesn't keep track of that herself, since the quest already does, and two copies of the same fact have a way of disagreeing. Instead, she asks:
+
+\listing[lantern/Elder.ml]{Elder}{ask_progress+advice}
+
+\listing[lantern/Elder.ml]{Elder}{channel+waiting+talking}
+
+\code{talking} uses the pattern from \autoref{ch:messages}: create a reply, send it, and await the answer. The user won't notice the two ticks that it takes.
+
+While she's \code{waiting}, she's also available to be acquired, for the sake of the ending. She isn't available while she's \code{talking}. So if the player manages to light the lantern in the middle of a conversation with her, the
+ending will politely wait until the conversation is over.
+
+Why isn't she a \code{BumpBot}? Because bump bots can't be acquired. They're a shortcut for the simplest case, and as soon as an agent needs anything more, it's time to write out the states.
+
+\section{A player who listens}
+
+With the library's player, you can wander off while the elder is in the middle of a sentence. In this game, we'd like the player to stand still until the speech box closes.
+
+How would the player know? \code{Speech.say_as} and \code{Speech.close} send messages on \code{Speech.channel}, which the camera that draws the box listens to. Messages reach everybody who's listening, so the player can listen too:
+
+\listing[lantern/Traveler.ml]{Traveler}{walking+listening+agent_class}
+
+Both states begin with the library's own \code{Player.walking} and replace only what's different. \code{listening} has a script that does nothing, but it still responds to keys, so it knows which ones are held down when
+the conversation ends. Arrow keys that were tapped in the meantime are forgotten.
+
+Nobody else had to change. The elder doesn't know that the player is listening, and anybody we add later will be listened to as well.
+
+\begin{pitfall}{Pitfall: a box that never closes}
+  Forgetting to call \code{Speech.close} used to leave a box on the screen. Now it also leaves a player who can't move.
+\end{pitfall}
+
+\begin{exercises}
+  \item Let the player push boulders only from certain directions, as if they were on rails.
+  \item Add a second boulder and a second plate, and open the gate only when both are covered.
+  \item Give the elder something new to say if the player visits without having made any progress since the last time.
+\end{exercises}

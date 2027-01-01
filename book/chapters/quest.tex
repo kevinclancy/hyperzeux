@@ -1,0 +1,87 @@
+\renewcommand{\chaptersprite}{firefly}
+\chapter{The Quest}\label{ch:quest}
+
+Everybody has been given a part to play. What's missing is somebody to keep count, tell the player how it's going, and bring the story to its conclusion. Then we'll put all of the pieces into a bundle, and we'll have a game.
+
+\section{A display}
+
+The number of fireflies appears in the top left corner of the screen. \autoref{ch:cameras} listed the three ingredients of a display, and here they are. First, writing into a region:
+
+\listing[lantern/Hud.ml]{Hud}{layer+text_region+width+show}
+
+Second, a camera that never moves, and is a little bit away from the corner:
+
+\listing[lantern/Hud.ml]{Hud}{margin+camera_class}
+
+And third, the layer and the region themselves. You could create them in the editor, but the module can also add them to a board, so that everything about the display is in one place:
+
+\listing[lantern/Hud.ml]{Hud}{add_to}
+
+\begin{aside}{HUD}
+  This stands for ``heads-up display'', after the instruments that are projected onto the windshield of a fighter jet. It's what games call any information that floats above the world.
+\end{aside}
+
+\section{Keeping count}
+
+The quest is an ambient agent, since it has no body, and it's in one of two states. While \code{searching}, its data is the number of fireflies that have been found:
+
+\listing[lantern/Quest.ml]{Quest}{fireflies+lamps+searching+finished}
+
+\code{searching} re-enters itself each time that a firefly lands. Since a script starts over when a state is entered, the display is updated by the first line of the script, and there's no way to change the count and forget to
+display it. The introduction only takes place when the count is zero, which is at the beginning of the game:
+
+\listing[lantern/Quest.ml]{Quest}{show_progress+introduce}
+
+The player can't move until the speech box closes, so it's important that it does. If the introduction were ever abandoned, because the quest changed states in the middle of it, \code{Fun.protect} would close the box anyway.
+
+Both states answer the elder's question, since she expects exactly one agent to do so at any time.
+
+The fireflies, meanwhile, are invited to land by a trigger that repeats:
+
+\listing[lantern/Quest.ml]{Quest}{shrine}
+
+\begin{figure}[t]
+  \screenshot{lantern-shrine}
+  \caption{Two down, one to go.}
+  \label{fig:lantern-shrine}
+\end{figure}
+
+\section{The ending}
+
+The last scene is directed using the techniques from \autoref{ch:cutscenes}. The lantern lights up, and then the lamps around the village, one after another, while the camera looks around. The elder thanks the player, and that's the end:
+
+\listing[lantern/Quest.ml]{Quest}{light_village+conclude}
+
+The tour and the lights take place at the same time, which is why the tour is started using \code{send_command}, and awaited after the lamps are lit. Everything else happens in order.
+
+\begin{figure}[t]
+  \begin{subfigure}{0.49\linewidth}\screenshot{lantern-tour}\caption{The lamps light up one by one.}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\screenshot{lantern-thanks}\caption{The elder is relieved.}\end{subfigure}
+  \caption{The ending.}
+  \label{fig:lantern-ending}
+\end{figure}
+
+\section{Putting it together}
+
+\code{World.create} makes the board: first the sketch from \autoref{ch:design}, and then the things that don't fit into a sketch.
+
+\listing[lantern/World.ml]{World}{create}
+
+\code{Game} lists everything that we've made:
+
+\listing[lantern/Game.ml]{Game}{bundle+bundles}
+
+And finally, here's the program. It plays the game by default, and opens the editor if you ask for it:
+
+\listing[lantern/main.ml]{lantern-main}{all}
+
+The board file that it mentions was written by a small program, \file{make_board.ml}, which saves the result of \code{World.create}. From here on, there are two ways to work. You can keep the picture in the code as the source of truth, or you
+can adopt the board file, refine it in the editor, and delete the picture. Either one is fine, as long as you don't do both.
+
+The whole game is a little over 700 lines of code, including the map.
+
+\begin{exercises}
+  \item Show how much time has passed next to the number of fireflies.
+  \item The game never returns to its beginning. After ``The End'', what would have to happen in order to start over? Make a list of everything that would need to be reset.
+  \item Write a different ending for players who found all three fireflies without ever being caught.
+\end{exercises}

@@ -1,0 +1,66 @@
+\renewcommand{\chaptersprite}{greeter}
+\chapter*{About This Book}
+\markboth{About This Book}{}
+
+Hyperzeux is an OCaml library for making games that take place on a grid, in the spirit of the MegaZeux games of the
+1990s. You describe the inhabitants of a world as ordinary OCaml functions, arrange them on a board using a built-in editor,
+and press a key to walk around in it. It was created by Kevin Clancy.
+
+This book teaches you to use it, starting from an empty directory and ending with a complete game: a small adventure about a village
+whose lantern has gone out.
+
+\subsection{Who it's for}
+
+You should be comfortable reading and writing basic OCaml: functions, records, variants, pattern matching, and modules.
+You don't need to have made a game before, and you don't need to know anything about graphics. Where the book relies on less common parts
+of the language, such as recursive definitions of records, it explains them.
+
+\subsection{How it's organized}
+
+\begin{description}[leftmargin=5.2em, style=nextline, labelwidth=4.6em, font=\sffamily\bfseries\color{dusk}\small]
+  \item[Part I] gets a game running, tours the editor, and builds a world out of your own images.
+  \item[Part II] is the heart of the book. It covers scripts, states, messages, and places. \autoref{ch:ticks} explains exactly
+    what happens when sixty times per second everybody acts at once, which is the one idea that makes everything else predictable.
+  \item[Part III] is about presentation: speech, music, cameras, and cutscenes.
+  \item[Part IV] puts all of it to use in a finished game, and then tests that game by playing it without a window.
+\end{description}
+
+Read parts I and II in order. After that, you can skip around.
+
+\subsection{The code}
+
+Every example comes with the library. The lessons from parts I to III live in \file{examples/book/lessons}, and each can be opened in the
+editor using a command like this one, from the root of the Hyperzeux directory:
+
+\begin{shell}
+dune exec examples/book/main.exe -- levers
+\end{shell}
+
+The game from Part IV is in \file{examples/lantern}. The name of a file is printed above each listing, and the listings are copied
+from those files by a script, so what you read here is what was compiled and tested. All of the screenshots
+were taken by a program that plays the examples.
+
+\subsection{Conventions}
+
+Code appears on a pale background. Blocks with a {\color{dusk}\bfseries blue} background, like the next one, show a piece of the
+library's own interface.
+
+\begin{api}
+val wait : int -> unit
+\end{api}
+
+Three kinds of boxes interrupt the text from time to time:
+
+\begin{rulebox}{Rule}
+  A fact about how the engine behaves that you can always rely on.
+\end{rulebox}
+
+\begin{pitfall}{Pitfall}
+  A mistake that's easy to make, and how to recognize it.
+\end{pitfall}
+
+\begin{aside}{Aside}
+  Background that you can skip without losing the thread.
+\end{aside}
+
+Chapters end with exercises. Some are answered in \autoref{ch:answers}, and the answers are compiled and tested along with everything else.

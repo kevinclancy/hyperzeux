@@ -1,0 +1,5 @@
+; The game from chapter 1. Run it from the root of the project: dune exec examples/book/hello/main.exe
+
+(executable
+ (name main)
+ (libraries hyperzeux))

@@ -1,0 +1,50 @@
+\renewcommand{\chaptersprite}{goblin}
+\chapter{When Things Go Wrong}\label{ch:trouble}
+
+Most problems come from a short list of causes. Look up the symptom first.
+
+\newcommand{\problem}[1]{\subsection{#1}}
+
+\problem{The game freezes as soon as it starts, or at a certain point}
+A script is running a loop that never waits. Every loop needs to contain a walk or a wait. See \autoref{ch:scripts}.
+
+\problem{The game stops, and says that the board has no waypoint, region, or agent with some name}
+The name in the code doesn't match the one on the board. Check the spelling, including capital letters and spaces. If several boards share the same agents, each board needs its own copy of the places that the agents refer to.
+
+\problem{The game stops, and mentions \code{Effect.Unhandled}}
+Something other than a script tried to wait, walk, or change states using \code{set_state}. The usual culprits are \code{on_event} and message handlers. Return \code{Some state} instead, and let the new state's script do the work. See \autoref{ch:states}.
+
+\problem{Nothing happens when I walk into somebody}
+The agent's current state doesn't define \code{on_event}. If it's supposed to be a bump bot, its script may still be running from the last time. Look for a missing \code{Speech.close}, or for a walk that can't succeed.
+
+\problem{Nothing happens when I walk into a region}
+\begin{itemize}
+  \item The region agent's class must have exactly the same name as the region, and be listed in the bundle's \code{region_agent_classes}.
+  \item A trigger only works once, unless it's created using \code{~repeat:true}.
+  \item By default, triggers only react to the agent named \code{player}.
+  \item An agent that \emph{starts} inside of a region hasn't entered it.
+\end{itemize}
+
+\problem{A message has no effect}
+The recipient's current state doesn't have a handler for that channel. Add \code{~expected_subscribers:1} to the channel, to find out when it happens.
+
+\problem{An agent behaves as though it has done this before}
+It's re-using a state. Call \code{State.create} each time that it changes states, and inside of the \code{initial_state} function rather than outside of it.
+
+\problem{An agent won't go to where somebody is standing}
+Routes never lead into an occupied cell. Find a route to a neighboring cell instead. See \autoref{ch:creatures}.
+
+\problem{Somebody is drawn as a bright magenta rectangle}
+The image wasn't found. Its name is relative to one of the \code{asset_directories}, which are relative to the directory that you run the program from. Check that the name ends in \file{.png}.
+
+\problem{The camera doesn't follow the player}
+The player's agent has to be named \code{player}, and the layer that it's on has to be named \code{main}.
+
+\problem{Nobody can be heard}
+Speech requires the layer and the two regions listed in \autoref{ch:editor-reference}. Music requires a \code{Maestro} among the board's ambient agents. Boards created using \code{GlobalBundle.starter_board} have all of these.
+
+\problem{A scene never begins}
+It's waiting to acquire somebody whose current state isn't available, or who has been acquired by another scene that's still going on. See \autoref{ch:cutscenes}.
+
+\problem{The game stops, and says ``compare: functional value''}
+Something used \code{=} to compare values that contain functions, such as states or agent classes. Compare their names instead.

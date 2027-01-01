@@ -1,0 +1,150 @@
+\renewcommand{\chaptersprite}{goblin}
+\chapter{Creatures}\label{ch:creatures}
+
+The fireflies and the goblin have something in common: both of them pursue the player. This chapter begins with how to do that, and then builds each of them around it.
+
+\section{Following somebody who moves}
+
+\code{Walking.walk_to} goes to a waypoint, but the player isn't one. We'll need a route that we can recompute after every step, since by then the player may be somewhere else. Recall from \autoref{ch:places} that we can't ask for
+a route to an occupied cell, so this function finds routes to the four cells around the player, and returns the shortest:
+
+\listing[lantern/Steering.ml]{Steering}{distance+direction_to+route_to}
+
+The result is one of three things, and each creature will match on all of them:
+
+\begin{itemize}
+  \item \code{None}: there's no way to get there.
+  \item \code{Some []}: we've arrived, so there aren't any steps left.
+  \item \code{Some (d :: _)}: the next step is in direction \code{d}.
+\end{itemize}
+
+Is it wasteful to find a whole route on every step and then use only the beginning of it? A little. On a board of this size, each search takes a fraction of a millisecond, and there are only four creatures. Write the simple version first. If
+it ever becomes a problem, \autoref{ch:finishing} has some advice.
+
+\section{Fireflies}
+
+A firefly has more going on in its life than you might expect (\autoref{fig:firefly-states}).
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \node[state] (wandering) at (0, 0) {Wandering};
+    \node[state] (following) at (5.3, 0) {Following};
+    \node[state] (dodging) at (5.3, 2.1) {Dodging};
+    \node[state] (fleeing) at (2.65, -2.3) {Fleeing};
+    \node[state] (perching) at (9.3, 0) {Perching};
+    \node[state] (glowing) at (9.3, -2.3) {Glowing};
+    \draw[flow] (wandering) -- node[event, above] {bumped by\\the player} (following);
+    \draw[flow] (following) to[bend left=25] node[event, left] {bumped} (dodging);
+    \draw[flow] (dodging) to[bend left=25] node[event, right] {three steps} (following);
+    \draw[flow] (following) -- node[event, right=2pt] {\code{scatter}} (fleeing);
+    \draw[flow] (fleeing) -- node[event, left=2pt] {gets home} (wandering);
+    \draw[flow] (following) -- node[event, above] {\code{gather}} (perching);
+    \draw[flow] (perching) -- node[event, right] {lands} (glowing);
+  \end{tikzpicture}
+  \caption{The states of a firefly. Dodging also responds to \code{scatter} and \code{gather}, in the same way as Following.}
+  \label{fig:firefly-states}
+\end{figure}
+
+It listens to two channels and announces something on a third:
+
+\listing[lantern/Firefly.ml]{Firefly}{scatter+gather+perched}
+
+Nobody but the quest should care about \code{perched}, and if it weren't listening, the game couldn't be won. So we declare that we expect one subscriber. If we ever break this, we'll find out the first time that a
+firefly lands.
+
+\subsection{Three fireflies, one class}
+
+Each firefly has its own home, and its own place on the shrine. Should there be three classes? There's no need. An agent knows its own name, and can use it to work out the names of its waypoints:
+
+\listing[lantern/Firefly.ml]{Firefly}{home+perch}
+
+Ember lives at the waypoint \code{"Ember home"}, and so on. To add a fourth firefly, a level designer only has to place an agent and two waypoints.
+
+\subsection{Wandering}
+
+\listing[lantern/Firefly.ml]{Firefly}{leash+random_direction+wandering}
+
+Before each step, it checks where the step would lead, and doesn't take it if that's too far from home. Without the leash, a random walk would eventually take it anywhere at all, including into the grove's gateway, where it
+would be in the way.
+
+\subsection{Following, at a polite distance}
+
+\listing[lantern/Firefly.ml]{Firefly}{following+dodging}
+
+There's a story behind the pattern \code{Some (d :: _ :: _)}, which matches only routes that have at least two steps left.
+
+In the first version, a firefly walked right up to the player. That looked fine until we had a program play the game. Whenever the player turned around, the firefly was in the way. Walking around it didn't help, because it moved along
+with the player, and stayed in front of them. By stopping one step short, it leaves the player enough room to get past.
+
+That still leaves dead ends. If the player is at the end of a corridor and the firefly is behind them, then they're stuck. So when somebody bumps into a following firefly, it \emph{dodges}, by taking a few random steps.
+
+\begin{aside}{Companions are hard}
+  If you've played games in which a companion stands in doorways and blocks your path, you now know why. Whenever you make something that follows the player, give it a way to get out of the way.
+\end{aside}
+
+\subsection{Going home, and coming to rest}
+
+The rest of the states are short. Each of them does one thing and then moves on:
+
+\listing[lantern/Firefly.ml]{Firefly}{fleeing+perching+glowing}
+
+A firefly that's fleeing can't be caught, since \code{fleeing} doesn't have an \code{on_event}. If it could be, the player would be able to grab it again immediately, and being caught by the goblin wouldn't matter.
+
+\begin{figure}[t]
+  \screenshot{lantern-following}
+  \caption{Ember, glowing gold, has found somebody to follow.}
+  \label{fig:lantern-following}
+\end{figure}
+
+\section{The goblin}
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=36mm]
+    \node[state] (patrolling) {Patrolling};
+    \node[state, right=of patrolling] (chasing) {Chasing};
+    \node[state, right=of chasing] (gloating) {Gloating};
+    \draw[flow] (patrolling) to[bend left=18] node[event, above] {the player enters} (chasing);
+    \draw[flow] (chasing) to[bend left=18] node[event, below] {the player leaves} (patrolling);
+    \draw[flow] (chasing) -- node[event, above] {catches\\the player} (gloating);
+    \draw[flow] (gloating) to[bend left=38] node[event, below] {satisfied} (patrolling);
+  \end{tikzpicture}
+  \caption{The states of the goblin.}
+  \label{fig:goblin-states}
+\end{figure}
+
+How does the goblin know that somebody's in his woods? He could look for the player on every tick while he patrols, but then his script would have to do two things at once. It's simpler to let the region watch its own border:
+
+\listing[lantern/Goblin.ml]{Goblin}{territory+trespassing+border}
+
+Now patrolling is a plain script, and the interruption arrives as a message:
+
+\listing[lantern/Goblin.ml]{Goblin}{patrolling}
+
+The chase has the same shape as \code{following}, with two differences. The goblin goes all the way, and once he's next to the player, he pounces:
+
+\listing[lantern/Goblin.ml]{Goblin}{chasing}
+
+A pounce is an attempt to walk into the player's cell. Think back to the rules of movement in \autoref{ch:ticks}. If the player is still there, the move fails, and the goblin has caught somebody. If the player left on an earlier tick, the
+move succeeds, and the chase goes on. What looks like a special case for catching people is just the usual rules for moving, used on purpose.
+
+When he catches you, he lets everybody know:
+
+\listing[lantern/Goblin.ml]{Goblin}{gloating}
+
+\begin{figure}[t]
+  \begin{subfigure}{0.49\linewidth}\screenshot{lantern-chase}\caption{He's coming.}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\screenshot{lantern-caught}\caption{Ember turns red and flees.}\end{subfigure}
+  \caption{A brief visit to the goblin's woods.}
+  \label{fig:goblin}
+\end{figure}
+
+After gloating, he goes back to patrolling, even though the player is still in the woods. He won't notice them until they leave and come back, because the region only announces it when somebody \emph{enters}. That
+began as a side effect, and we kept it, because it gives the player a fair chance to recover. He's also slower than the player, with a speed of 0.6 against 0.8, so anybody who's paying attention can outrun him.
+
+\begin{exercises}
+  \item Make the goblin lose interest if the chase goes on for more than ten seconds.
+  \item Add a second goblin. Which names would have to change? Use the same trick as the fireflies.
+  \item Fireflies only flee when the goblin catches the player. Make them nervous: a following firefly that comes within three cells of the goblin should flee by itself.
+\end{exercises}

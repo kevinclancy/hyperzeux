@@ -1,0 +1,139 @@
+\renewcommand{\chaptersprite}{tree}
+\chapter{Building Worlds}\label{ch:worlds}
+
+The global bundle has a wall, a few plants, and not much else. In this chapter you'll add scenery of your own, learn what a board is from the
+point of view of code, and see how to make one without the editor.
+
+\section{Images}
+
+Everything on a board is drawn using images that are 8 pixels wide and 14 pixels tall, the same size as a cell. Any program that can save PNG files
+will do. Hyperzeux looks for them in a directory called \file{images}, next to wherever you run the game, unless you say otherwise:
+
+\begin{ocaml}
+App.edit ~asset_directories:[ "my_game/images" ; "shared/images" ] ~board bundles
+\end{ocaml}
+
+An image's name is its path relative to one of those directories, such as \code{"book/tree.png"}. The directories are searched
+in order, followed by the images that are built into the library.
+
+Each image is multiplied by the color of whatever it depicts. This leads to two styles of drawing, and \autoref{fig:tints} shows both.
+White images can be given any color, so one picture of a villager can depict a whole family. Images that are already in color should be
+tinted white, which leaves them alone.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \foreach \name/\x/\tint in {villager-white/0/white, villager-sky/1.5/sky blue, villager-pink/3/pink} {
+      \fill[night] (\x-0.6, -1.0) rectangle (\x+0.6, 1.0);
+      \node at (\x, 0) {\includegraphics[height=1.5cm]{figures/sprites/\name}};
+      \node[font=\footnotesize, text=slate] at (\x, -1.25) {\tint};
+    }
+    \foreach \name/\x/\tint in {tree/6/white, tree-sky/7.5/sky blue} {
+      \fill[night] (\x-0.6, -1.0) rectangle (\x+0.6, 1.0);
+      \node at (\x, 0) {\includegraphics[height=1.5cm]{figures/sprites/\name}};
+      \node[font=\footnotesize, text=slate] at (\x, -1.25) {\tint};
+    }
+  \end{tikzpicture}
+  \caption{A white image and a colored one, tinted by several colors.}
+  \label{fig:tints}
+\end{figure}
+
+If an image can't be found, whatever it was supposed to depict is drawn as a bright magenta rectangle. The game keeps running, so you can
+write the code first and draw the pictures later.
+
+\section{Static objects of your own}
+
+A static object is a name, an image, and a decision about whether agents can walk on it:
+
+\listing[lessons/Meadow.ml]{Meadow}{static_objects+bundle}
+
+As soon as this bundle is passed to \code{App.edit}, trees, water, and signs show up in the editor alongside everything else. A few
+things are worth knowing:
+
+\begin{itemize}
+  \item Boards refer to objects by name. You can change an object's image at any time, but if you rename
+    it, boards that use the old name can't be played until you replace it. The editor tells you which names it can't find.
+  \item Names have to be unique across all of the bundles that a game uses. If two static objects share one, the game refuses to start.
+  \item An object that looks like nothing during the game can look like something in the editor. Pass \code{~editor_texture_name} to
+    \code{StaticObject.create}.
+\end{itemize}
+
+\begin{aside}{Lines}
+  A line style is a set of twelve static objects, one for each way that a piece of wall can connect to its neighbors. To make your own, draw twelve images, add
+  them as static objects, and describe how they're named using \code{LineStyle.create}. \file{lib/kit/GlobalBundle.ml} defines \code{double_line} in a handful of lines,
+  which you can use as a model.
+\end{aside}
+
+\section{Boards are data}
+
+The editor produces a \code{Blueprint.t}: a description of where everything is at the beginning of a game. So can your code. These are some of the
+functions for doing so:
+
+\begin{api}
+val add_layer : t -> string -> TileGrid.t -> unit
+
+val add_agent : t -> agent -> unit
+
+val add_waypoint : t -> waypoint -> unit
+
+val add_region : t -> string -> Region.t -> unit
+\end{api}
+
+\code{BoardFile.save} and \code{BoardFile.load} convert between blueprints and files. That's all that the editor does when you press \key{Alt}\,+\,\key{S},
+so a board made by code can be refined by hand, and vice versa.
+
+Why would you want to make a board using code? You might want to generate a maze, or scatter a thousand plants. Or you might want the board to live right next
+to the code that depends on it, which is what we want in this book, since the boards then appear on the page. Calling the functions above once per cell would be tedious, so the examples share
+a small module called \code{Sketch}, which turns a picture made out of characters into a board:
+
+\wholelisting[lessons/Meadow.ml]{Meadow}{green+legend+board}
+
+Each character of the picture is a cell, and the legend says what it stands for: a list of things to put there. \code{Sketch.tile} is scenery in its original color, \code{Scenery}
+is tinted, and \code{Sketch.player} is the player. Later on we'll also use \code{Agent}, \code{Waypoint}, and \code{Region}. \autoref{fig:meadow} shows the result.
+
+\begin{figure}[t]
+  \screenshot{meadow}
+  \caption{The board described by the picture above.}
+  \label{fig:meadow}
+\end{figure}
+
+\code{Sketch} isn't part of the library. It's about fifty lines long, in \file{examples/sketch}, and you're welcome to copy it into your own projects. It's also a good
+example of how to work with blueprints. This is how it adds each symbol to the board:
+
+\listing[sketch/Sketch.ml]{Sketch}{add_symbol}
+
+\section{From blueprint to game}
+
+\autoref{fig:life} summarizes the life of a board. The important thing to notice is the one-way arrow in the middle. When a game starts, \code{Board.create} builds a
+\emph{new} board from the blueprint, with its own copy of the scenery and its own agents. Whatever happens during the game happens to that copy.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[node distance=10mm and 17mm]
+    \node[green] (file) {board file};
+    \node[box, right=27mm of file] (blueprint) {\code{Blueprint.t}\\[1pt]\footnotesize mutable, edited};
+    \node[warm, right=27mm of blueprint] (board) {\code{Board.t}\\[1pt]\footnotesize a game in progress};
+    \node[box, below=of blueprint] (code) {your code};
+    \node[box, below=of board] (catalog) {\code{Catalog.t}\\[1pt]\footnotesize made from bundles};
+    \draw[flow] ([yshift=4pt]file.east) -- node[above, font=\footnotesize] {\code{BoardFile.load}} ([yshift=4pt]blueprint.west);
+    \draw[flow] ([yshift=-4pt]blueprint.west) -- node[below, font=\footnotesize] {\code{BoardFile.save}} ([yshift=-4pt]file.east);
+    \draw[flow] (blueprint) -- node[above, font=\footnotesize] {\code{Board.create}} (board);
+    \draw[flow] (code) -- (blueprint);
+    \draw[flow] (catalog) -- (board);
+  \end{tikzpicture}
+  \caption{A blueprint says where everything starts. A board is what happens next.}
+  \label{fig:life}
+\end{figure}
+
+If the blueprint mentions something that none of the bundles define, \code{Board.create} doesn't raise an exception. It returns a list of everything that's wrong, which the editor shows to you
+all at once.
+
+Board files are small. A 150 by 100 cell board, which has 15,000 cells, typically takes up a few kilobytes or less, because files store runs of identical cells rather than individual ones.
+\autoref{ch:format} describes the format.
+
+\begin{exercises}
+  \item Draw an image of a flower, make it a traversable static object, and plant some in the editor.
+  \item Use \code{Sketch} to make a board in the shape of your home.
+  \item Write a function \code{scatter : TileGrid.t -> int -> unit} that plants a given number of plants in random empty cells. \code{TileGrid.get} and \code{TileGrid.set}
+    read and write cells, and \code{decorate} in \file{demo/StarterBoard.ml} does something similar.
+\end{exercises}

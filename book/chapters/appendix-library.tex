@@ -1,0 +1,72 @@
+\renewcommand{\chaptersprite}{sign}
+\chapter{The Library at a Glance}\label{ch:library}
+
+All of these become available after \code{open Hyperzeux}. Each module's interface file explains it in full.
+
+\newcommand{\modules}[1]{\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}X@{}}\toprule #1 \bottomrule\end{tabularx}}
+
+\subsection{Running games}
+\modules{
+  \code{App} & \code{edit} opens the editor, and \code{play} plays a board. \\
+  \code{Bundle}, \code{global_bundle} & The things that a game is made out of \\
+}
+
+\subsection{Agents}
+\modules{
+  \code{Agent} & Things with a body. Events: \code{Bumped_by}. Context: \code{board} and \code{me}. \\
+  \code{RegionAgent} & Watches the region with the same name. Events: \code{Entered_by}, \code{Exited_by}. \\
+  \code{AmbientAgent} & Has no body. Placed on a board by name. \\
+  \code{CameraAgent} & Decides what's displayed. Every board gets one of each class. \\
+  \code{StateMachine} & What all of their \code{State} modules have in common: \code{empty}, \code{create}, \code{on}, and \code{set_state} \\
+}
+
+\subsection{What scripts can do}
+\modules{
+  \code{Script} & \code{wait}, \code{wait_seconds}, \code{wait_until}, \code{await}, \code{submit} \\
+  \code{Walking} & \code{walk}, \code{try_walk}, \code{walk_to} \\
+  \code{Speech} & \code{say}, \code{say_as}, \code{close} \\
+  \code{Music} & \code{play}, \code{fade_out}, \code{stop} \\
+  \code{BoardInterface} & The functions of \code{board}: \code{send}, \code{fulfil}, \code{get_waypoint}, \code{get_region}, \code{get_puppet}, \code{find_puppet}, \code{get_named_path}, \code{get_path}, \code{draw_text}, \code{layer_size}, \code{screen_size} \\
+  \code{Puppet} & An agent's own body: \code{get_pos}, \code{set_color}, \code{set_sprite}, \code{set_facing}, \ldots \\
+  \code{PuppetExternal} & Somebody else's body: \code{get_name}, \code{get_pos}, \code{get_color} \\
+  \code{Channel}, \code{Reply} & Messages and answers \\
+}
+
+\subsection{Ready-made agents}
+\modules{
+  \code{BumpBot} & Runs a script when somebody bumps into it \\
+  \code{Trigger} & Runs a script when somebody enters a region \\
+  \code{AgentAcquisition}, \code{CameraAcquisition} & Let one script take control of other agents \\
+  \code{Player} & The agent controlled by the arrow keys \\
+  \code{WorldCamera} & Follows the player, and can be acquired: \code{look_at}, \code{set_scale}, \code{pan_along_path} \\
+  \code{SpeechCamera} & Displays the speech box \\
+  \code{Invariants} & Common assertions: \code{in_region}, \code{region_contains} \\
+  \code{GlobalBundle} & The contents of \code{global_bundle}, and \code{starter_board} \\
+}
+
+\subsection{Scenery and appearance}
+\modules{
+  \code{StaticObject} & \code{create ~traversable name image} \\
+  \code{LineStyle} & Walls that connect to each other \\
+  \code{Sprite} & \code{Still image}, or \code{Facing} with an image for each direction \\
+  \code{Color} & \code{create red green blue alpha}, each from 0 to 255, and some common colors \\
+}
+
+\subsection{Boards}
+\modules{
+  \code{Blueprint} & The design of a board: \code{add_layer}, \code{add_agent}, \code{add_region}, \ldots \\
+  \code{TileGrid} & The scenery of one layer: \code{get}, \code{set}, \code{init}, \code{iter} \\
+  \code{BoardFile} & \code{load} and \code{save} \\
+  \code{Catalog} & Everything that a list of bundles defines, looked up by name \\
+  \code{Board} & A game in progress: \code{create}, \code{step}, \code{stop}, and ways to observe it \\
+}
+
+\subsection{Vocabulary}
+\modules{
+  \code{Direction} & \code{North}, \code{East}, \code{South}, \code{West} \\
+  \code{Cell} & A column and a row. Rows grow southward. \\
+  \code{Position} & A layer and a cell \\
+  \code{Vec2} & A point, in pixels \\
+  \code{Key} & \code{Up}, \code{Down}, \code{Left}, \code{Right}, \code{Space} \\
+  \code{Config} & The size of a cell, and the number of ticks per second \\
+}

@@ -1,0 +1,6 @@
+; Turns pictures made out of characters into boards. Shared by the example games.
+
+(library
+ (name sketch)
+ (wrapped false)
+ (libraries hyperzeux))

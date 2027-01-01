@@ -1,0 +1,86 @@
+\renewcommand{\chaptersprite}{gate}
+\chapter{Testing a Game}\label{ch:testing}
+
+Games are usually tested by playing them over and over. That's fun the first five times. After that, it's slow, and it's easy to miss things: did anybody check that the game can still be won if the goblin catches you on the way to the
+shrine?
+
+Everything in Hyperzeux that matters to the rules of a game works without a window. A program can create a board, press keys, and look at the results, hundreds of times faster than a person can. This chapter shows how.
+
+\section{A game is a value}
+
+Three functions are all you need:
+
+\begin{api}
+val create : ?seed:int -> screen_size:Vec2.t ->
+             Catalog.t -> Blueprint.t -> (t, string list) result
+
+val step : t -> Key.event list -> unit
+
+val stop : t -> unit
+\end{api}
+
+\code{Board.create} starts a game. \code{Board.step} advances it by one tick, and tells it which keys were pressed or released. \code{Board.stop} ends it, which gives every script a chance to clean up.
+In between, \code{Board.puppets}, \code{Board.state_name}, \code{Board.tiles}, and \code{Board.viewports} let you look at whatever you like.
+
+\section{A pilot}
+
+Tests are easier to read if they say ``walk to the lever'' rather than listing key presses. The examples come with a module called \code{Pilot}, in \file{examples/pilot}, which plays a game by pressing keys. It begins like this:
+
+\listing[pilot/Pilot.ml]{Pilot}{t+start+run}
+
+\begin{rulebox}{Rule: the same seed leads to the same game}
+  All of the engine's random choices are determined by the \code{seed} passed to \code{Board.create}, so a test that passes will keep passing. If your own scripts use OCaml's \code{Random} module, as the fireflies do, then seed that too, by calling
+  \code{Random.init}.
+\end{rulebox}
+
+Most of a pilot's life is spent waiting for something to happen:
+
+\listing[pilot/Pilot.ml]{Pilot}{wait_for+tap+read_speech}
+
+Always give up after a while. A test that fails with the message \emph{timed out while waiting for this: the elder speaks} is far more useful than one that hangs.
+
+To walk somewhere, the pilot finds a route, presses the key for the first step, and repeats until it gets there:
+
+\listing[pilot/Pilot.ml]{Pilot}{step_toward+walk_to}
+
+\section{Testing one thing at a time}
+
+Here's a test for the gate. It uses the Alcotest library, and some helper functions from \file{examples/pilot/Walkthrough.ml} that know their way around this particular game:
+
+\listing[test/examples/LanternTest.ml]{LanternTest}{check_gate+test_gate}
+
+It reads like a list of instructions for a human tester, which is what it is.
+
+Notice that the coordinates of the plate aren't written in the test. They're looked up on the board, so that the test will still work after somebody rearranges the grove.
+
+\section{Winning automatically}
+
+The most valuable test of all is the one that plays the whole game:
+
+\listing[pilot/Walkthrough.ml]{Walkthrough}{deliver+win}
+
+If a change to any module makes the game impossible to win, this test fails. It doesn't matter whether the reason is a typo in the name of a waypoint, a wall in the wrong place, or a firefly that forgets to listen.
+
+Since playing through the game takes about a fifth of a second, we can afford to do it with several different seeds, and the goblin gets in the way at a different point each time.
+
+This test paid for itself before the book was finished. It's what uncovered the firefly that kept standing in the player's way, in \autoref{ch:creatures}. A person might have found that merely annoying. The
+pilot, which always walks \emph{around} obstacles, got stuck, and reported it.
+
+\section{What to test}
+
+You don't need to test everything. These are the kinds of tests that tend to be worth their keep:
+
+\begin{itemize}
+  \item \textbf{Can it be won?} For each puzzle as well as for the game as a whole.
+  \item \textbf{Does each scene come to an end?} Cutscenes involve many agents, and something that never finishes is the usual way for them to go wrong.
+  \item \textbf{Is every board playable?} Load each board file, and call \code{Board.create}. This catches names that no longer exist. Then let it run for ten seconds with nobody at the keyboard.
+  \item \textbf{Bugs that you've fixed.} They like to come back.
+\end{itemize}
+
+Keep an eye on \code{Channel.create ~expected_subscribers} and \code{assert_invariants} as well. They turn silent mistakes into exceptions, and a test that plays through the game will run into them for you.
+
+\begin{exercises}
+  \item Write a test for the \file{grump} lesson that bumps into Mr.\ Grump three times. Compare it to the one in \file{test/examples/LessonTest.ml}.
+  \item Break the game on purpose: misspell the name of a waypoint, or remove a handler. Which test notices?
+  \item Write a pilot that presses random keys for an hour of game time, and check that no exceptions are raised. How long does it take?
+\end{exercises}

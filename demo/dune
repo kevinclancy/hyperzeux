@@ -1,0 +1,11 @@
+; The demo game. Run it from the root of the project: dune exec demo/main.exe
+
+(library
+ (name big_board)
+ (modules Ruffian Hotspot BigBoard StarterBoard)
+ (libraries hyperzeux))
+
+(executables
+ (names main make_board)
+ (modules main make_board)
+ (libraries hyperzeux big_board))

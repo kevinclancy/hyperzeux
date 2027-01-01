@@ -1,0 +1,3 @@
+; Only tools contains OCaml projects. The listings are copies of code that's built elsewhere.
+
+(data_only_dirs build chapters figures listings)

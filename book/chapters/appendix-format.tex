@@ -1,0 +1,60 @@
+\renewcommand{\chaptersprite}{boulder}
+\chapter{The Board File Format}\label{ch:format}
+
+You don't need to know this to make games. It's here for the curious, and for those who would like to write tools that read or write board files. The code is in \file{lib/core/BoardFile.ml}.
+
+\section{The idea}
+
+Most of a board is made out of long stretches of the same thing. So rather than listing each cell, a file lists the distinct tiles of a layer once, as a \emph{palette}, and then describes the cells, row by row, as a sequence of \emph{runs}.
+Each run is a count, and a position in the palette (\autoref{fig:runs}).
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\what in {0/W, 1/W, 2/W, 3/W, 4/E, 5/E, 6/E, 7/P, 8/E, 9/E, 10/W, 11/W} {
+      \if\what W \fill[slate!55] (\x*0.7, 0) rectangle (\x*0.7+0.7, 0.8); \fi
+      \if\what P \fill[moss!45] (\x*0.7, 0) rectangle (\x*0.7+0.7, 0.8); \fi
+      \draw[slate] (\x*0.7, 0) rectangle (\x*0.7+0.7, 0.8);
+    }
+    \foreach \from/\to/\run in {0/4/{4 $\times$ 0}, 4/7/{3 $\times$ 1}, 7/8/{1 $\times$ 2}, 8/10/{2 $\times$ 1}, 10/12/{2 $\times$ 0}} {
+      \draw[decorate, decoration={brace, mirror, amplitude=4pt}, slate] (\from*0.7+0.04, -0.1) -- node[below=5pt, font=\footnotesize] {\run} (\to*0.7-0.04, -0.1);
+    }
+    \node[anchor=west, align=left, font=\footnotesize] at (9.2, 0.35) {\textbf{palette}\\0: wall\\1: empty\\2: plant};
+  \end{tikzpicture}
+  \caption{Twelve cells, stored as five runs.}
+  \label{fig:runs}
+\end{figure}
+
+\section{Building blocks}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+  \toprule
+  \textbf{Type} & \textbf{Representation} \\
+  \midrule
+  int & The sign is moved into the lowest bit, so that 0, $-1$, 1, $-2$, \ldots{} become 0, 1, 2, 3, \ldots{} The result is stored seven bits at a time, with the least significant first. The high bit of each byte says whether another byte follows. \\
+  float & 8 bytes: an IEEE 754 double, little endian \\
+  string & The length as an int, followed by the bytes \\
+  list of $t$ & The length as an int, followed by the elements \\
+  option of $t$ & A list with at most one element \\
+  map of $t$ & A list of pairs of a string and a $t$ \\
+  runs of $t$ & A list of pairs of an int and a $t$, where $(n, x)$ stands for $n$ copies of $x$ \\
+  color & The int \file{0xRRGGBBAA} \\
+  cell & Column and row, as ints \\
+  position & The name of a layer as a string, followed by a cell \\
+  \bottomrule
+\end{tabularx}
+
+\section{The file}
+
+\begin{enumerate}
+  \item The four characters \file{HZXB}
+  \item The version of the format, as a single byte, which is currently 1
+  \item A map of layers. Each is a width (int), a palette (list of tiles, each of which is the name of a static object and a color), and the cells (runs of ints, which are indices into the palette).
+  \item A list of agents: name, class, color, position, and speed (option of float)
+  \item A list of ambient agents: name and class
+  \item A list of waypoints: name, position, and description
+  \item A map of regions. Each is a description and a map of components. Each component is the name of a layer, followed by its top, left, bottom, and right edges (ints).
+  \item A map of paths. Each is a description and a list of cells.
+\end{enumerate}
+
+One of the boards made with the original version of Hyperzeux took up 435,314 bytes. In this format, it takes up 614. Boards from the latest original version can still be opened, and are converted the next time that you save.

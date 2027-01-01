@@ -1,0 +1,12 @@
+; The Lantern of Hollow Hill, the game built in part 4 of the book. Run it from the root of the project:
+; dune exec examples/lantern/main.exe
+
+(library
+ (name lantern)
+ (modules :standard \ main make_board)
+ (libraries hyperzeux sketch))
+
+(executables
+ (names main make_board)
+ (modules main make_board)
+ (libraries hyperzeux lantern))

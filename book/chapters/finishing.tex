@@ -1,0 +1,89 @@
+\renewcommand{\chaptersprite}{player}
+\chapter{Finishing Your Game}\label{ch:finishing}
+
+There's a long distance between a game that works on your computer and one that other people enjoy. This chapter is about the last part of that road, and where to go after it.
+
+\section{From editor to game}
+
+\code{App.edit} is for you. \code{App.play} is for everybody else. It opens a board and starts playing right away, and pressing \key{Esc} quits:
+
+\begin{api}
+val play : ?title:string ->
+           ?size:int * int ->
+           ?asset_directories:string list ->
+           board:string ->
+           Bundle.t list ->
+           unit
+\end{api}
+
+If the board can't be opened or refers to something that doesn't exist, \code{App.play} raises an exception instead of showing a message, since there isn't an editor to show it in. The tests from the last chapter are the way to
+make sure that your players never see one.
+
+\section{Giving it to somebody}
+
+A finished game consists of the program, its board files, its images, and its music. The built-in images are compiled into the library, so there's no need to copy those. Filenames are relative to the directory that the
+game runs in, so the simplest arrangement is a folder like this one:
+
+\begin{plain}
+my_game/
+  my_game.exe        built using: dune build --profile release
+  my_game.board
+  images/
+  music/
+\end{plain}
+
+If you don't want to depend on where the game is run from, call \code{Sys.chdir (Filename.dirname Sys.executable_name)} before \code{App.play}.
+
+\section{Making it fast}
+
+It probably already is. The simulation of a board with 2,000 agents takes less than a third of a millisecond per tick on a recent laptop, which is a small fraction of the sixteen milliseconds that are available. If you do run into
+trouble, the cause is almost always one of these:
+
+\begin{description}[leftmargin=1.5em, style=unboxed, font=\sffamily\bfseries\color{dusk}]
+  \item[Searching for routes constantly.] \code{get_path} has to look at much of the board when there's \emph{no} route, because that's the only way to be sure. Wait a few ticks before trying again after a failure, as the fireflies and the goblin do.
+  \item[Work that doesn't need to happen on every tick.] \code{Script.wait_until} checks its condition sixty times per second. If the condition is expensive, write a loop that waits for longer in between, or better yet, listen for a message.
+  \item[Redrawing text that hasn't changed.] Only cells that change are drawn again, so update a display when its number changes, rather than on every tick.
+\end{description}
+
+\section{Making it good}
+
+Here's some advice that has nothing to do with OCaml.
+
+\begin{itemize}
+  \item \textbf{Get to something playable quickly.} An ugly game that you can walk around in will teach you more in ten minutes than a week of planning.
+  \item \textbf{Let the player fail cheaply.} In Hollow Hill, being caught costs a minute. People experiment more when mistakes are affordable.
+  \item \textbf{Introduce one idea at a time.} The first firefly is just there. The second has a guard. The third has a lock. Each is a small step from the last.
+  \item \textbf{Watch somebody play.} Don't explain anything. Every place where they get stuck is information that you can't get in any other way.
+  \item \textbf{Finish it.} A small game that has an ending is worth more than a grand one that doesn't.
+\end{itemize}
+
+\section{Ideas}
+
+If you'd like to start with something of your own, here are some games that suit the engine well:
+
+\begin{itemize}
+  \item A museum heist, with guards who have routes, schedules, and hearing.
+  \item A mystery in which everybody's story depends on what you've already found out, by means of questions and replies.
+  \item A farm, in which plants are scenery that changes, and animals are agents that don't always do as they're told.
+  \item A puzzle game with conveyor belts, in which who gets to move first is never a matter of luck. You know the rules.
+\end{itemize}
+
+\section{Reading the source}
+
+The best way to learn what else is possible is to read the library. It's organized so that you can begin with whatever you're curious about (\autoref{fig:libraries}). Interfaces state \emph{laws}, in comments that begin with the
+word LAW, which are promises that the implementation has to keep, and that the tests check. Start with \file{lib/core/Board.mli}, and follow the names that interest you.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}
+    \node[warm, minimum width=98mm] (hyperzeux) at (0, 0) {\code{hyperzeux}\quad\footnotesize everything that a game needs, under one name};
+    \node[box, minimum width=98mm] (runtime) at (0, -1.15) {\code{hyperzeux.runtime}\quad\footnotesize the window, the editor, sound};
+    \node[box, minimum width=47mm] (kit) at (-2.55, -2.3) {\code{hyperzeux.kit}\quad\footnotesize reusable agents};
+    \node[box, minimum width=47mm] (assets) at (2.55, -2.3) {\code{hyperzeux.assets}\quad\footnotesize images};
+    \node[green, minimum width=98mm] (core) at (0, -3.45) {\code{hyperzeux.core}\quad\footnotesize boards, ticks, scripts, messages, board files};
+  \end{tikzpicture}
+  \caption{The library's parts. Each depends only on those below it, and \file{core} and \file{kit} know nothing about screens, which is why games can be tested without one.}
+  \label{fig:libraries}
+\end{figure}
+
+Good luck. Make something small and strange, and show it to somebody.

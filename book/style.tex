@@ -1,0 +1,267 @@
+\makeatletter
+% How the book looks
+
+\usepackage[paperwidth=7.5in, paperheight=9.25in, textwidth=5.8in, top=0.95in, bottom=0.9in,
+            hcentering, headheight=14pt, headsep=18pt, footskip=28pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{libertinus}
+\usepackage[varqu, varl, scaled=0.95]{inconsolata}
+\usepackage{microtype}
+\DisableLigatures[-]{encoding=T1, family=tt*} % Otherwise -- turns into a dash in command lines
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{multicol}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{etoolbox}
+\usepackage{eso-pic}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, automata, backgrounds, calc, decorations.pathreplacing, fit, positioning, shapes.geometric, shapes.multipart}
+
+% Colors
+
+\definecolor{night}{HTML}{161C33}
+\definecolor{dusk}{HTML}{33406B}
+\definecolor{mist}{HTML}{E9ECF5}
+\definecolor{amber}{HTML}{B4640A}
+\definecolor{flame}{HTML}{F5B93A}
+\definecolor{glow}{HTML}{FDF3DC}
+\definecolor{moss}{HTML}{3C7A48}
+\definecolor{leaf}{HTML}{E4F1E6}
+\definecolor{brick}{HTML}{A8332E}
+\definecolor{blush}{HTML}{FAE7E5}
+\definecolor{paper}{HTML}{F8F7F3}
+\definecolor{slate}{HTML}{6B7080}
+
+\usepackage[hidelinks, bookmarksnumbered, pdfusetitle]{hyperref}
+\hypersetup{colorlinks=true, linkcolor=dusk, urlcolor=amber}
+\renewcommand{\chapterautorefname}{Chapter}
+
+% Paragraphs
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6.5pt plus 1.5pt minus 1pt}
+\setlist{itemsep=2.5pt, topsep=3pt, parsep=0pt, leftmargin=1.5em}
+\linespread{1.06}
+\raggedbottom
+\widowpenalty=8000
+\clubpenalty=8000
+\emergencystretch=1.5em
+
+% Code
+
+\lstdefinelanguage{Ocaml}{
+  morekeywords={and, as, assert, begin, class, constraint, do, done, downto, else, end, exception, external, false,
+    for, fun, function, functor, if, in, include, lazy, let, match, method, module, mutable, new, nonrec, object, of,
+    open, private, rec, sig, struct, then, to, true, try, type, val, when, while, with},
+  sensitive=true,
+  morecomment=[n]{(*}{*)},
+  morestring=[b]",
+}
+\lstdefinestyle{base}{
+  basicstyle=\ttfamily\fontsize{8.9}{11}\selectfont,
+  columns=fullflexible, keepspaces=true, showstringspaces=false, upquote=true,
+  breaklines=false, aboveskip=0pt, belowskip=0pt,
+  literate={`}{\textasciigrave}1,
+}
+\lstdefinestyle{ocaml}{
+  style=base, language=Ocaml,
+  keywordstyle=\color{dusk}\bfseries,
+  commentstyle=\color{moss},
+  stringstyle=\color{amber},
+}
+\newtcolorbox{codebox}[1][]{
+  enhanced, breakable, colback=paper, colframe=paper, boxrule=0pt, arc=1.5pt, frame hidden,
+  left=7pt, right=4pt, top=5pt, bottom=5pt, before skip=8pt plus 2pt, after skip=9pt plus 2pt,
+  borderline west={2pt}{0pt}{dusk!45}, #1}
+\newcommand{\filename}[1]{{\hfill\sffamily\fontsize{7.2}{8}\selectfont\color{slate}#1}}
+
+% When a listing is split between pages, neither page gets fewer than four of its lines
+\newcount\listinglines
+\ExplSyntaxOn
+\ior_new:N \l_listing_stream
+\cs_new_protected:Npn \countlines #1 {
+  \global\listinglines=0
+  \ior_open:Nn \l_listing_stream {#1}
+  \ior_str_map_inline:Nn \l_listing_stream { \global\advance\listinglines by 1 }
+  \ior_close:N \l_listing_stream
+}
+\ExplSyntaxOff
+\newcommand{\keeplinestogether}{%
+  \ifnum\value{lstnumber}<4 \vadjust{\nobreak}%
+  \else\ifnum\numexpr\listinglines-\value{lstnumber}\relax<4 \vadjust{\nobreak}\fi\fi}
+\lst@AddToHook{EveryPar}{\ifnum\listinglines>0 \keeplinestogether\fi}
+
+% \listing[caption]{FILE}{ITEMS} displays definitions copied by tools/listings.py
+% \wholelisting does the same, but never splits them between pages
+\tcbset{splitting/.style={breakable}}
+\newcommand{\listing}[3][]{%
+  \countlines{listings/#2-#3.ml}%
+  \begin{codebox}[splitting, title={\filename{\ifblank{#1}{#2.ml}{#1}}}, coltitle=slate, colbacktitle=paper, toptitle=2pt, bottomtitle=-3pt, titlerule=0pt]
+  \lstinputlisting[style=ocaml]{listings/#2-#3.ml}
+  \end{codebox}%
+  \global\listinglines=0 }
+\newcommand{\wholelisting}[3][]{{\tcbset{splitting/.style={breakable=false}}\listing[#1]{#2}{#3}}}
+
+% Code that isn't part of an example
+\newtcblisting{ocaml}{
+  enhanced, listing only, colback=paper, colframe=paper, boxrule=0pt, arc=1.5pt, frame hidden,
+  left=7pt, right=4pt, top=5pt, bottom=5pt, before skip=8pt plus 2pt, after skip=9pt plus 2pt,
+  borderline west={2pt}{0pt}{dusk!45}, listing options={style=ocaml}}
+
+% Declarations from the library. tools/listings.py checks that they're accurate.
+\newtcblisting{api}{
+  enhanced, listing only, colback=mist, colframe=mist, boxrule=0pt, arc=1.5pt, frame hidden,
+  left=7pt, right=4pt, top=5pt, bottom=5pt, before skip=8pt plus 2pt, after skip=9pt plus 2pt,
+  borderline west={2pt}{0pt}{night}, listing options={style=ocaml}}
+
+% Commands and file contents
+\newtcblisting{shell}{
+  enhanced, listing only, colback=night, colframe=night, boxrule=0pt, arc=1.5pt, frame hidden, coltext=white,
+  left=7pt, right=4pt, top=5pt, bottom=5pt, before skip=8pt plus 2pt, after skip=9pt plus 2pt,
+  listing options={style=base}}
+\newtcblisting{plain}{
+  enhanced, listing only, colback=paper, colframe=paper, boxrule=0pt, arc=1.5pt, frame hidden,
+  left=7pt, right=4pt, top=5pt, bottom=5pt, before skip=8pt plus 2pt, after skip=9pt plus 2pt,
+  borderline west={2pt}{0pt}{dusk!45}, listing options={style=base}}
+
+\ExplSyntaxOn
+\tl_new:N \l_code_tl
+\cs_new_protected:Npn \code_breakable:n #1 {
+  % Long names may be broken after a dot, a slash, or an underscore
+  \tl_set:Nx \l_code_tl { \tl_to_str:n {#1} }
+  \tl_replace_all:Nnn \l_code_tl { . } { . \penalty 200 \scan_stop: }
+  \tl_replace_all:Nnn \l_code_tl { / } { / \penalty 200 \scan_stop: }
+  \tl_replace_all:NVn \l_code_tl \c_underscore_str { \c_underscore_str \penalty 200 \scan_stop: }
+  \tl_use:N \l_code_tl
+}
+\cs_generate_variant:Nn \tl_replace_all:Nnn { NVn }
+\NewDocumentCommand \code {m} { \leavevmode { \ttfamily \upshape \color{dusk} \code_breakable:n {#1} } }
+\NewDocumentCommand \file {m} { \leavevmode { \ttfamily \upshape \code_breakable:n {#1} } }
+\ExplSyntaxOff
+\pdfstringdefDisableCommands{\let\code\@firstofone \let\file\@firstofone}
+\newcommand{\term}[1]{\textbf{\color{amber}#1}}
+\newtcbox{\key}{on line, arc=2pt, boxrule=0.5pt, colback=white, colframe=slate, left=2.5pt, right=2.5pt, top=0.8pt,
+  bottom=0.8pt, boxsep=0pt, fontupper=\sffamily\footnotesize}
+
+% Boxes
+
+\newtcolorbox{callout}[3]{
+  enhanced, colback=#2, colframe=#2, frame hidden, boxrule=0pt, arc=1.5pt, borderline west={2.5pt}{0pt}{#1},
+  left=9pt, right=8pt, top=6pt, bottom=6pt, before skip=10pt plus 2pt, after skip=10pt plus 2pt,
+  parbox=false, before upper={\setlength{\parskip}{4pt}{\sffamily\bfseries\small\color{#1}#3}\par}}
+\newenvironment{rulebox}[1]{\begin{callout}{amber}{glow}{#1}}{\end{callout}}
+\newenvironment{pitfall}[1]{\begin{callout}{brick}{blush}{#1}}{\end{callout}}
+\newenvironment{aside}[1]{\begin{callout}{dusk}{mist}{#1}}{\end{callout}}
+\newenvironment{exercises}{%
+  \section*{Exercises}%
+  \begin{enumerate}[label={\sffamily\bfseries\color{moss}\thechapter.\arabic*}, leftmargin=2.6em, itemsep=4pt]}{\end{enumerate}}
+\newcommand{\answered}{\,{\sffamily\footnotesize\color{moss}[answer on page~\pageref{answers:\thechapter}]}}
+
+% Headings
+
+\newcommand{\chaptersprite}{player}
+\newcommand{\chapterband}[2]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[night] (current page.north west) rectangle ([yshift=-2.2in]current page.north east);
+    \fill[flame] ([yshift=-2.2in]current page.north west) rectangle ([yshift=-2.24in]current page.north east);
+    \node[anchor=south east, inner sep=0pt] at ([xshift=-0.85in, yshift=-1.98in]current page.north east)
+      {\includegraphics[height=1.25in]{figures/sprites/\chaptersprite}};
+    \node[anchor=south west, inner sep=0pt, text width=4.6in, align=flush left] at ([xshift=0.85in, yshift=-1.96in]current page.north west)
+      {{\sffamily\color{flame}\normalsize #1}\\[6pt]{\sffamily\bfseries\color{white}\fontsize{25}{29}\selectfont\spaceskip=0.28em #2}};
+  \end{tikzpicture}}
+\titleformat{\chapter}[block]{}{}{0pt}{\chapterband{\MakeUppercase{\chaptertitlename}\ \thechapter}}
+\titleformat{name=\chapter,numberless}[block]{}{}{0pt}{\chapterband{}}
+\titlespacing*{\chapter}{0pt}{0pt}{1.3in}
+% Starts a new page unless there's room for the given height. Unlike \needspace, it has no effect on other page breaks.
+\newcommand{\roomfor}[1]{\par\begingroup
+  \dimen@=\pagegoal \advance\dimen@-\pagetotal
+  \ifdim\dimen@<\dimexpr#1\relax \ifdim\dimen@>\z@ \break\fi\fi
+  \endgroup}
+\titleformat{\section}{\roomfor{5\baselineskip}\sffamily\bfseries\large\color{night}}{\thesection}{0.7em}{}
+\titlespacing*{\section}{0pt}{16pt plus 3pt minus 2pt}{5pt}
+\titleformat{\subsection}{\roomfor{4\baselineskip}\sffamily\bfseries\normalsize\color{dusk}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{11pt plus 2pt minus 1pt}{2pt}
+
+% \bookpart{title}{description}: a page that introduces a part of the book
+\newcommand{\bookpart}[2]{%
+  \clearpage\refstepcounter{part}\phantomsection
+  \addcontentsline{toc}{part}{\partname\ \thepart\quad #1}%
+  \thispagestyle{empty}%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[night] (current page.north west) rectangle (current page.south east);
+    \fill[flame] ([xshift=0.85in, yshift=0.35in]current page.west) rectangle ([xshift=2.05in, yshift=0.37in]current page.west);
+    \node[anchor=south west, text width=5.8in, align=left, inner sep=0pt] at ([xshift=0.85in, yshift=0.6in]current page.west)
+      {{\sffamily\color{flame}\large\MakeUppercase{\partname\ \thepart}}\\[9pt]{\sffamily\bfseries\color{white}\fontsize{33}{38}\selectfont\spaceskip=0.28em #1}};
+    \node[anchor=north west, text width=4.9in, align=left, inner sep=0pt, text=mist] at ([xshift=0.85in, yshift=0.08in]current page.west)
+      {\large #2};
+  \end{tikzpicture}\clearpage}
+
+\setcounter{tocdepth}{1}
+\patchcmd{\tableofcontents}{\MakeUppercase\contentsname}{\contentsname}{}{}
+\patchcmd{\tableofcontents}{\MakeUppercase\contentsname}{\contentsname}{}{}
+\patchcmd{\tableofcontents}{\@starttoc{toc}}{\begin{multicols}{2}\raggedcolumns\@starttoc{toc}\end{multicols}}{}{}
+\titlecontents{part}[0pt]{\addvspace{13pt}\sffamily\bfseries\small\color{amber}}{}{}{}[\addvspace{2pt}]
+\titlecontents{chapter}[1.7em]{\addvspace{5pt}\sffamily\bfseries\footnotesize}{\contentslabel{1.7em}}{\hspace*{-1.7em}}{\hfill\contentspage}
+\titlecontents{section}[1.7em]{\footnotesize}{}{}{\titlerule*[0.6em]{.}\contentspage}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\sffamily\footnotesize\color{slate}\leftmark}
+\fancyhead[R]{\sffamily\footnotesize\color{slate}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\sffamily\footnotesize\color{slate}\thepage}}
+
+% Figures
+
+\captionsetup{font={small}, labelfont={sf, bf, color=amber}, labelsep=quad, skip=6pt, justification=raggedright, singlelinecheck=false}
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\newcommand{\screenshot}[2][width=\linewidth]{\includegraphics[#1]{figures/screenshots/#2}}
+
+\tikzset{
+  every picture/.append style={font=\small},
+  box/.style={draw=dusk, fill=mist, rounded corners=2pt, align=center, inner sep=5pt, line width=0.6pt},
+  warm/.style={box, draw=amber, fill=glow},
+  green/.style={box, draw=moss, fill=leaf},
+  red/.style={box, draw=brick, fill=blush},
+  flow/.style={-{Stealth[length=5pt]}, line width=0.7pt, draw=slate},
+  note/.style={font=\footnotesize\itshape, text=slate, align=center},
+  state/.style={draw=dusk, fill=mist, rounded corners=8pt, align=center, inner xsep=9pt, inner ysep=6pt, line width=0.7pt, font=\sffamily\small, minimum width=0pt, minimum size=0pt},
+  event/.style={font=\footnotesize, align=center, text=night, fill=white, inner sep=1.5pt},
+  cell/.style={draw=slate!45, minimum width=0.62cm, minimum height=0.8cm, inner sep=0pt, line width=0.4pt},
+}
+\makeatother
+
+% Pictures of boards
+
+\newcommand{\cellw}{0.62}
+\newcommand{\cellh}{1.0}
+% \ground{columns}{rows}: an empty board whose top left corner is the origin
+\newcommand{\ground}[2]{%
+  \fill[night] (0,0) rectangle (#1*\cellw, -#2*\cellh);
+  \foreach \gx in {0,...,#1} { \draw[dusk, line width=0.4pt] (\gx*\cellw, 0) -- (\gx*\cellw, -#2*\cellh); }
+  \foreach \gy in {0,...,#2} { \draw[dusk, line width=0.4pt] (0, -\gy*\cellh) -- (#1*\cellw, -\gy*\cellh); }}
+% \occupy{column}{row}{sprite}
+\newcommand{\occupy}[3]{\node[inner sep=0pt] at (#1*\cellw+0.5*\cellw, -#2*\cellh-0.5*\cellh) {\includegraphics[height=0.86cm]{figures/sprites/#3}};}
+% \solid{column}{row}
+\newcommand{\solid}[2]{\fill[slate] (#1*\cellw, -#2*\cellh) rectangle (#1*\cellw+\cellw, -#2*\cellh-\cellh);}
+% \intend{column}{row}{dx}{dy}: an arrow showing where somebody wants to go
+\newcommand{\intend}[4]{\draw[flame, line width=1.4pt, -{Stealth[length=5pt]}]
+  (#1*\cellw+0.5*\cellw+#3*0.26, -#2*\cellh-0.16*\cellh-#4*0.3) -- ++(#3*0.5, -#4*0.62);}

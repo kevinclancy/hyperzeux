@@ -1,0 +1,22 @@
+let () =
+  Alcotest.run "hyperzeux.core" [
+    ("Color", ColorTest.cases) ;
+    ("OrdMap", OrdMapTest.cases) ;
+    ("TileGrid", TileGridTest.cases) ;
+    ("LineStyle", LineStyleTest.cases) ;
+    ("FloodFill", FloodFillTest.cases) ;
+    ("PriorityQueue", PriorityQueueTest.cases) ;
+    ("Pathfinder", PathfinderTest.cases) ;
+    ("Curve", CurveTest.cases) ;
+    ("View", ViewTest.cases) ;
+    ("Clock", ClockTest.cases) ;
+    ("Stroke", StrokeTest.cases) ;
+    ("PostOffice", PostOfficeTest.cases) ;
+    ("Script", ScriptTest.cases) ;
+    ("StateMachine", StateMachineTest.cases) ;
+    ("Movement", MovementTest.cases) ;
+    ("Blueprint", BlueprintTest.cases) ;
+    ("Codec", CodecTest.cases) ;
+    ("BoardFile", BoardFileTest.cases) ;
+    ("Board", BoardTest.cases) ;
+  ]

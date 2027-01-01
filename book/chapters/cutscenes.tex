@@ -1,0 +1,135 @@
+\renewcommand{\chaptersprite}{ruffian}
+\chapter{Directing a Scene}\label{ch:cutscenes}
+
+You step into a walled garden. A ruffian spots you, shrieks, and runs to hide behind a tuft of grass. The camera glides around the courtyard, and then returns to you. That's the scene at the center of the demo, and it involves
+the ruffian, the camera, the speech box, and the music.
+
+Using only the tools from \autoref{ch:messages}, the code for this would be scattered everywhere. The trigger would send the ruffian a message, the ruffian would enter a state for shrieking, then another for running, and then announce that he has arrived,
+whereupon the camera would enter a state for gliding. To understand what happens in the scene, you'd have to read all four agents and piece it together.
+
+A film has a director for a reason. In Hyperzeux, one script can direct the whole scene, by taking control of everybody it needs.
+
+\section{Acquisition}
+
+An agent that's been \term{acquired} does nothing except follow instructions. It stays that way until it's released, and then goes back to what it was doing. \autoref{fig:acquisition} shows the protocol.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[y=0.82cm]
+    \node[warm, minimum width=26mm] (director) at (0, 0) {director};
+    \node[box, minimum width=26mm] (actor) at (7.4, 0) {actor};
+    \draw[slate] (0, -0.45) -- (0, -6.1);
+    \draw[slate] (7.4, -0.45) -- (7.4, -6.1);
+    \fill[mist] (7.28, -1.3) rectangle (7.52, -5.5);
+    \draw[dusk] (7.28, -1.3) rectangle (7.52, -5.5);
+    \draw[flow] (0.05, -1.0) -- node[event, above] {\code{acquire}} (7.25, -1.3);
+    \draw[flow] (7.25, -1.5) -- node[event, above] {granted} (0.05, -1.9);
+    \draw[flow] (0.05, -2.5) -- node[event, above] {\code{perform_command}: a script} (7.25, -2.8);
+    \draw[flow] (7.25, -3.8) -- node[event, above] {finished} (0.05, -4.1);
+    \draw[flow] (0.05, -5.1) -- node[event, above] {\code{release}} (7.25, -5.4);
+    \draw[decorate, decoration={brace, amplitude=5pt}, slate] (7.7, -1.35) -- node[note, right=7pt, align=left] {in the state\\``Acquired''} (7.7, -5.45);
+    \node[note, anchor=west, align=left] at (7.7, -5.85) {back to normal};
+    \node[note, anchor=east, align=right] at (-0.2, -3.35) {waits};
+  \end{tikzpicture}
+  \caption{One script borrowing another agent.}
+  \label{fig:acquisition}
+\end{figure}
+
+\subsection{The actor's side}
+
+An agent has to agree to be acquired. It does so by including a handler in whichever states it's available in. The demo's ruffian is available while he's patrolling:
+
+\listing[demo/Ruffian.ml]{Ruffian}{channel+hiding_place+patrolling}
+
+\code{AgentAcquisition.create} makes a channel for acquiring one particular agent, and \code{handler} responds to requests on it. \code{return_state} creates the state to enter after being released.
+The \code{()} after the channel is data that commands will have access to, which agents rarely need. Cameras use it for the point that they're aimed at.
+
+\subsection{The director's side}
+
+Here's the entire scene:
+
+\listing[demo/Hotspot.ml]{Hotspot}{cutscene+region_agent_class}
+
+It reads from top to bottom, like a screenplay, and it was written by somebody who never had to think about states. Let's look at the functions that make this possible.
+
+\begin{api}
+val with_acquired : BoardInterface.t -> 'data channel -> ('data lease -> 'a) -> 'a
+\end{api}
+
+\code{with_acquired} waits until the agent is available, takes control of it, and calls a function with a \term{lease}, which is proof that we're in charge. When the function is finished, the agent is released.
+This happens even if the director's script is abandoned or raises an exception, so an actor is never left standing around forever.
+
+\begin{api}
+val perform_command : BoardInterface.t -> 'data lease ->
+                      (State.context -> 'data -> unit) -> unit
+\end{api}
+
+\code{perform_command} gives the agent a script to run, and waits until it's finished. The script receives the \emph{actor's} context, so \code{Speech.say_as context} makes the ruffian speak, and
+\code{Walking.walk_to context} makes the ruffian walk.
+
+\begin{figure}[t]
+  \begin{subfigure}{0.49\linewidth}\screenshot{cutscene-1}\caption{The narrator sets the scene.}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\screenshot{cutscene-2}\caption{The ruffian speaks for himself.}\end{subfigure}\\[8pt]
+  \begin{subfigure}{0.49\linewidth}\screenshot{cutscene-3}\caption{He has reached the grass, at the top.}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\screenshot{cutscene-4}\caption{The camera tours the courtyard.}\end{subfigure}
+  \caption{Four moments from the demo's cutscene.}
+  \label{fig:cutscene}
+\end{figure}
+
+Two kinds of agents can be acquired: ordinary ones, using \code{AgentAcquisition}, and cameras, using \code{CameraAcquisition}. The two modules have the same functions.
+
+\section{Camera work}
+
+\code{WorldCamera.channel} acquires the camera that follows the player. These scripts are meant to be performed by it:
+
+\begin{api}
+val look_at : data -> Vec2.t -> unit
+
+val set_scale : data -> float -> unit
+
+val pan_along_path : ?before:Cell.t -> ?after:Cell.t -> speed:float ->
+                     string -> BoardInterface.t -> data -> unit
+\end{api}
+
+\code{pan_along_path} travels along a smooth curve through the nodes of a path, at a constant speed in pixels per second. By beginning and ending at the player's cell, as the demo does, we avoid a sudden jump at either end.
+
+\section{Doing two things at once}
+
+\code{perform_command} waits for the actor to finish. If you'd rather not wait, \code{send_command} returns immediately, with a reply that arrives when the actor is done. This is how several actors move simultaneously:
+
+\begin{ocaml}
+let arrival = AgentAcquisition.send_command board guard (fun context () ->
+  Walking.walk_to context "throne"
+) in
+AgentAcquisition.perform_command board jester (fun context () ->
+  Walking.walk_to context "exit"
+);
+Script.await arrival
+\end{ocaml}
+
+The guard and the jester start walking on the same tick, and the script continues when both have arrived.
+
+\section{Keeping scenes out of trouble}
+
+\begin{pitfall}{Pitfall: waiting for each other}
+  Suppose that one script has acquired the guard and wants the jester, while another has the jester and wants the guard. Both will wait forever. If several scenes share actors, have all of them acquire the
+  actors in the same order. Alphabetical order will do.
+\end{pitfall}
+
+\begin{pitfall}{Pitfall: an actor who's never available}
+  \code{with_acquired} waits for as long as it takes. If a scene doesn't start, check that the actor's \emph{current} state has the handler. An agent that's asleep, angry, or running away may not.
+\end{pitfall}
+
+An acquired agent doesn't respond to anything else, including being bumped. That's usually what you want during a scene. The player isn't acquired, though, so they can walk off in the middle of it. If that bothers you, give the player a class of your own that
+can be acquired.
+
+\section{When not to use it}
+
+Acquisition is for interactions that have a beginning and an end, and involve several agents that would otherwise have nothing to do with each other. For everything else, messages are simpler. A lever doesn't need to take control of a lamp.
+
+\begin{exercises}
+  \item Change the demo's scene so that the camera zooms in on the ruffian while he's speaking.
+  \item Write a function \code{assemble} that takes a list of actors and waypoints, and sends each actor to a waypoint. They should all walk at the same time, and the function should return when everybody
+    has arrived.\answered
+  \item Make the player acquirable, and then write a scene in which the player walks to a throne and sits down.
+\end{exercises}

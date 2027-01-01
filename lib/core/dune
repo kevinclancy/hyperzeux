@@ -1,0 +1,5 @@
+; The simulation: no graphics, no audio, no keyboard, so it can be tested headlessly.
+
+(library
+ (name hyperzeux_core)
+ (public_name hyperzeux.core))

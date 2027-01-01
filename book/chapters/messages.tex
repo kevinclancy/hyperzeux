@@ -1,0 +1,113 @@
+\renewcommand{\chaptersprite}{lever}
+\chapter{Agents That Talk}\label{ch:messages}
+
+So far, our agents have been loners. They notice when somebody bumps into them, and that's about it. In this chapter, a lever will turn on eight lamps without knowing that they exist, and an inspector will ask
+a question and wait for the answer.
+
+\section{Channels}
+
+Agents communicate by sending \term{messages} on \term{channels}. A channel is a named address with a type, which says what kind of messages it carries. This one carries booleans:
+
+\listing[lessons/Levers.ml]{Levers}{switched}
+
+Any agent can send a message on a channel using \code{board.send}. On the next tick, it's received by every agent that's listening to the channel. The sender doesn't know or care who they are.
+
+Here's a lever. Whenever somebody bumps into it, it flips, and announces whether the power is now on:
+
+\listing[lessons/Levers.ml]{Levers}{lever}
+
+Whether the lever is on is the private data of its only state, \code{resting}. Flipping it means entering the same state again with different data.
+
+\section{Listening}
+
+The \code{handlers} field of a state lists the channels that an agent listens to. Each handler is created using \code{State.on}, which takes a channel, and a function that says how to respond to a message. Like \code{on_event}, that function
+returns the state to change to, if any:
+
+\listing[lessons/Levers.ml]{Levers}{dark+lamp}
+
+Put one lever and eight lamps on a board, and a single tug lights all of them (\autoref{fig:levers}). You could add a hundred more lamps, or a second lever, or a door that only opens when the power is on, and none of
+the existing code would have to change.
+
+\begin{figure}[t]
+  \begin{subfigure}{0.49\linewidth}\screenshot{levers-off}\caption{Before}\end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}\screenshot{levers-on}\caption{After}\end{subfigure}
+  \caption{One message, eight listeners.}
+  \label{fig:levers}
+\end{figure}
+
+Since handlers belong to a state, an agent listens to different channels at different times. A guard might listen for the alarm while sleeping, but not while already running toward it. Messages on a channel that an agent isn't currently listening to are ignored,
+not saved for later.
+
+\begin{rulebox}{Rule: what channels promise}
+  A message is received on the tick after it was sent, by every agent that's listening to the channel at that time. Messages that nobody is listening for are lost.
+\end{rulebox}
+
+\begin{pitfall}{Pitfall: nobody is listening}
+  If nothing happens when you send a message, the recipient may be in a state that doesn't handle it. When you know how many listeners a channel ought to have, say so:
+
+  \code{Channel.create "read_meter" ~expected_subscribers:1}
+
+  If a message arrives and the number of listeners is different, the game stops and tells you.
+\end{pitfall}
+
+Channels are usually defined at the top level of the module that handles them, so that other modules can write \code{Levers.switched}. This is safe because a channel doesn't contain anything. Messages
+in transit belong to the board, so they vanish when the game ends.
+
+\section{Asking a question}
+
+Sometimes an agent needs an answer. Let's count how many times the lever has been pulled, and have an inspector tell us when we ask. The counting is done by an \term{ambient agent}, which has states just like any other agent, but no
+body. It hears about the lever in the same way that the lamps do:
+
+\listing[lessons/Levers.ml]{Levers}{read_meter+meter}
+
+Look at the type of \code{read_meter}. Its messages are of type \code{int Reply.t}. A \term{reply} is an empty slot, into which somebody will eventually put an answer. To ask a question, create an empty reply and send
+it. Whoever receives the message uses \code{board.fulfil} to fill it in. Meanwhile, the asker waits:
+
+\listing[lessons/Levers.ml]{Levers}{inspector}
+
+\code{Script.await} suspends the script until the reply arrives, and returns what's inside. Just like a message, an answer takes one tick to arrive. \autoref{fig:reply} shows the whole exchange.
+
+\begin{figure}[h]
+  \centering
+  \begin{tikzpicture}[x=2.9cm, y=1cm]
+    \foreach \t/\label in {0/tick $n$, 1/tick $n+1$, 2/tick $n+2$} {
+      \fill[mist!60] (\t+0.03, -0.5) rectangle (\t+0.97, 2.15);
+      \node[font=\footnotesize, text=slate] at (\t+0.5, -0.78) {\label};
+    }
+    \node[anchor=east] at (-0.05, 1.6) {inspector};
+    \node[anchor=east] at (-0.05, 0.1) {meter};
+    \node[warm, font=\footnotesize] (ask) at (0.5, 1.6) {\code{send},\\then \code{await}};
+    \node[green, font=\footnotesize] (answer) at (1.5, 0.1) {\code{fulfil}};
+    \node[warm, font=\footnotesize] (hear) at (2.5, 1.6) {\code{await}\\returns};
+    \draw[slate, dashed] (ask) -- node[note, above] {suspended} (hear);
+    \draw[flow] (ask) -- node[note, below left] {reply, empty} (answer);
+    \draw[flow] (answer) -- node[note, below right] {reply, full} (hear);
+  \end{tikzpicture}
+  \caption{A question and its answer.}
+  \label{fig:reply}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \screenshot[width=0.86\linewidth]{levers-inspector}
+  \caption{The inspector knows, because it asked.}
+  \label{fig:inspector}
+\end{figure}
+
+Ambient agents aren't placed in a cell. To add the meter to a board, use \key{Ctrl}\,+\,\key{4} in the editor, or \code{Blueprint.add_ambient_agent} in code.
+
+Notice that the type of the channel tells you how to use it. If you see \code{bool Channel.t}, it's an announcement. If you see \code{int Reply.t Channel.t}, somebody will get back to you with a number. A question that takes
+an argument could have the type \code{(string * int Reply.t) Channel.t}.
+
+\section{Announcements or instructions?}
+
+There are two ways to think about a message. \code{switched} says what \emph{happened}: a lever was pulled. We could have called it \code{turn_on_lamps} instead, which says what should be \emph{done}.
+
+When you have the choice, prefer announcing what happened. The lever's only job is to be a lever, and everybody else decides for themselves what it means. That's what allowed us to add the meter without touching the lever. Instructions are
+appropriate when the recipient exists in order to carry them out. The library's own \code{Music.channel} and \code{Speech.channel} work that way.
+
+\begin{exercises}
+  \item Add a door to the lesson. It's an agent that stands in a doorway while the power is off, and steps aside while it's on.
+  \item Make a lamp that lights up only when two different levers are both on. What does the message need to contain?\answered
+  \item Create an oracle that answers the question ``how far away is the agent named $x$?''. The answer should be an \code{int option}, since there may not be an agent with that name.
+\end{exercises}

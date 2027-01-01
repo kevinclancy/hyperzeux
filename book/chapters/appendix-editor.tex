@@ -1,0 +1,49 @@
+\renewcommand{\chaptersprite}{window}
+\chapter{Editor Reference}\label{ch:editor-reference}
+
+Press \key{F1} in the editor to see a shorter version of this. On a Mac, \key{Alt} is the Option key.
+
+\subsection{In every mode}
+
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}X@{}}
+  \toprule
+  \key{F1} & Show or hide the list of controls \\
+  \key{Alt}\,+\,\key{O} & Open a board \\
+  \key{Alt}\,+\,\key{S} & Save the board \\
+  \key{Ctrl}\,+\,\key{P} & Play the board. Press \key{Esc} to come back. \\
+  \key{Ctrl}\,+\,\key{O} & Search for a static object by name \\
+  \key{Ctrl}\,+\,\key{A} & Search for an agent class by name \\
+  Mouse wheel & Zoom \\
+  Right button, held & Pan \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Modes}
+
+\begin{tabularx}{\linewidth}{@{}p{1.6cm}p{2.5cm}X@{}}
+  \toprule
+  \key{Ctrl}\,+\,\key{1} & Static objects & Hold the left button to draw. \key{,} and \key{.} select the previous and next object, and \key{F} fills the area under the mouse. \\
+  \key{Ctrl}\,+\,\key{2} & Agents & Click to place one. \key{,} and \key{.} select the previous and next class, and \key{Delete} removes the agent under the mouse. \\
+  \key{Ctrl}\,+\,\key{3} & Regions & Create a region, press \emph{New component}, and then click two opposite corners. \\
+  \key{Ctrl}\,+\,\key{4} & Ambient agents & Add and remove agents that have no body. \\
+  \key{Ctrl}\,+\,\key{5} & Text & Click a cell and type. \key{Enter} starts a new line, and \key{Esc} finishes. \\
+  \key{Ctrl}\,+\,\key{6} & Lines & Hold the left button to draw walls that connect to each other. \\
+  \key{Ctrl}\,+\,\key{7} & Layers & Select, create, delete, and resize layers. \\
+  \key{Ctrl}\,+\,\key{8} & Waypoints & Click to add one. Right-click one to select it. \\
+  \key{Ctrl}\,+\,\key{9} & Paths & Create or select a path, and then click to add nodes. If a node is selected, new ones are inserted after it. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Names with special meanings}
+
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}p{2.2cm}X@{}}
+  \toprule
+  \code{player} & agent & The camera follows it, and triggers react to it. \\
+  \code{main} & layer & The world that \code{WorldCamera} displays \\
+  \code{speech_box} & layer & Displayed by \code{SpeechCamera} while somebody is speaking \\
+  \code{speech_box} & region & Where speech appears. One component, on the layer of the same name. \\
+  \code{speech_name_tag} & region & Where the speaker's name appears. One component, on the same layer. \\
+  \code{empty} & static object & Fills new layers \\
+  \code{transparent} & static object & Lets whatever is behind it show through \\
+  \bottomrule
+\end{tabularx}

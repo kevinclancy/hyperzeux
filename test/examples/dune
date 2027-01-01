@@ -1,0 +1,11 @@
+(test
+ (name test_examples)
+ (build_if %{lib-available:alcotest})
+ (libraries hyperzeux lessons lantern pilot test_support alcotest)
+ (flags
+  (:standard -w -50))
+ (deps
+  (glob_files %{project_root}/examples/book/boards/*.board)
+  (glob_files %{project_root}/examples/lantern/*.board))
+ (action
+  (run %{test} --compact)))

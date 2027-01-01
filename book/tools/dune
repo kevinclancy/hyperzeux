@@ -1,0 +1,14 @@
+; Takes the screenshots used in the book. Run it using: make -C book screenshots
+
+(executable
+ (name screenshots)
+ (libraries
+  hyperzeux
+  hyperzeux.core
+  hyperzeux.runtime
+  lessons
+  lantern
+  big_board
+  pilot
+  raylib
+  ctypes))

@@ -100,6 +100,8 @@ let edit ?(title : string = "Hyperzeux")
     while not !quit do
       let input = Input.read () in
       let seconds = Raylib.get_frame_time () in
+      (* Some operating systems only focus a window when the left button is pressed, but panning uses the right one *)
+      if input.right_pressed && not (Raylib.is_window_focused ()) then Raylib.set_window_focused ();
       if Raylib.window_should_close () then begin
         begin match !screen with
         | Playing game -> stop_playing game
